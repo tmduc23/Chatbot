@@ -72,6 +72,14 @@ class UserNotFoundError(AppError):
     """Email không tồn tại (dùng trong scripts/manage_users.py)."""
 
 
+class RegistrationClosedError(AppError):
+    """Tự đăng ký đang tắt, hoặc hôm nay đã đủ số tài khoản mới.   -> HTTP 403"""
+
+
+class QuotaExceededError(IngestionError):
+    """Bộ tài liệu đã đủ số file / dung lượng cho phép.            -> HTTP 413"""
+
+
 class WeakPasswordError(AppError, ValueError):
     """Mật khẩu quá ngắn.                                         -> HTTP 422"""
 

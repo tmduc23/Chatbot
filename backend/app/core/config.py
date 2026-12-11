@@ -121,12 +121,19 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr | None = None        # khoá ký token, >= 32 ký tự ngẫu nhiên. BẮT BUỘC khi AUTH_ENABLED=true
     access_token_minutes: int = 60             # token hết hạn sau bấy nhiêu phút -> đăng nhập lại
 
+    # Tự đăng ký: ai cũng tạo được tài khoản, mỗi người tự có 1 bộ tài liệu RIÊNG TƯ
+    registration_enabled: bool = False
+    registration_max_per_day: int = 30         # tổng số tài khoản mới / 24 giờ trên toàn hệ thống
+    user_max_documents: int = 20               # số file tối đa mỗi bộ (không áp cho superadmin)
+    user_max_storage_mb: int = 50              # tổng dung lượng file gốc mỗi bộ (không áp cho superadmin)
+
     # Rate limiting (Phase 12c): giới hạn số request mỗi người, đếm trong Postgres
     rate_limit_enabled: bool = False
     rate_limit_chat_per_minute: int = 10        # mỗi user (đã đăng nhập) hoặc mỗi IP (Khách)
     rate_limit_chat_per_day: int = 200          # bảo vệ quota LLM miễn phí hàng ngày
     rate_limit_login_per_minute: int = 10       # chống dò mật khẩu (brute force), theo IP
     rate_limit_upload_per_minute: int = 20
+    rate_limit_register_per_hour: int = 3       # số tài khoản mới mỗi IP mỗi giờ
     trust_forwarded_for: bool = False           # true chỉ khi backend đứng sau reverse proxy tin cậy
 
 

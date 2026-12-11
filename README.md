@@ -29,6 +29,7 @@ The demo is rate-limited (10 questions per minute).
 - **Bilingual UI** (Vietnamese / English) with light, dark and system themes
 - **Chat sessions** with follow-up question condensing (“what about the second one?” becomes a standalone query)
 - **Multi-tenant applications**: each app has its own document set; public or private, with viewer/editor roles
+- **Self-service sign-up** (optional, `REGISTRATION_ENABLED`): every new account gets its own private collection that no one else can see, with per-IP and daily sign-up limits and per-collection file/storage quotas
 - **Background ingestion**: a worker parses, chunks and embeds uploads with retries
 - **Security**: JWT auth, rate limiting per user/IP, strict CORS, security headers, hidden API docs in production
 - **Performance**: answer cache keyed on question, corpus and config; in-memory query-embedding cache

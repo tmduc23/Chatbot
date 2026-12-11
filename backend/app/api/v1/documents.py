@@ -29,6 +29,9 @@ def upload_document(
     access: AccessControl = Depends(get_access),
 ):
     access.require_editor(application_id)   # kiểm quyền TRƯỚC khi đọc/lưu file
+    if access.enabled and not access.principal.is_admin:
+        # người dùng thường (vd. tự đăng ký): giới hạn số file + dung lượng mỗi bộ -> không ai làm đầy ổ đĩa
+        service.check_quota(application_id, file.size or 0, settings.user_max_documents, settings.user_max_storage_mb)
     # multipart/form-data: application là 1 ô form, file là 1 ô file (cần thư viện python-multipart)
     background = settings.background_ingestion
     doc = service.ingest_upload(application_id, file.file, file.filename or "upload", background=background)

@@ -27,7 +27,8 @@
 // =====================================================================
 
 import type {
-  Application, ChatResponse, Credentials, DocumentItem, Me, SessionDetail, SessionSummary, TokenResponse,
+  Application, AuthOptions, ChatResponse, Credentials, DocumentItem, Me, RegisterResponse, SessionDetail,
+  SessionSummary, TokenResponse,
 } from "./types.ts";
 import type { Lang } from "./i18n.ts";
 
@@ -88,10 +89,18 @@ function describeVi(err: ApiError): string {
     case 0: return "Không kết nối được backend. Kiểm tra `docker compose ps` xem backend có đang chạy không.";
     // Phase 12b: 401 = "bạn là ai?" (chưa đăng nhập / token hết hạn / sai key), 403 = "không đủ quyền"
     case 401: return "Cần đăng nhập (hoặc phiên đăng nhập đã hết hạn, hoặc sai Admin API key).";
-    case 403: return "Tài khoản này không đủ quyền làm việc này (hoặc backend chưa đặt ADMIN_API_KEY).";
+    case 403:
+      if (/registration limit/i.test(err.detail)) return "Hôm nay đã đủ số tài khoản mới. Bạn quay lại vào ngày mai nhé.";
+      if (/registration/i.test(err.detail)) return "Hiện chưa mở đăng ký tài khoản mới.";
+      return "Tài khoản này không đủ quyền làm việc này.";
     case 404: return "Không tìm thấy (application, tài liệu hoặc phiên chat đã bị xoá?).";
     case 409: return `Bị trùng: ${err.detail}`;
-    case 413: return "File quá lớn.";
+    case 413: {
+      const files = /max (\d+)\)/.exec(err.detail);
+      if (/already has/i.test(err.detail)) return `Bộ tài liệu đã đủ ${files?.[1] ?? ""} file. Xoá bớt file cũ để tải thêm.`;
+      if (/storage limit/i.test(err.detail)) return "Bộ tài liệu đã hết dung lượng. Xoá bớt file cũ để tải thêm.";
+      return "File quá lớn.";
+    }
     case 415: return "Loại file không hỗ trợ. Chỉ nhận PDF, DOCX, TXT, MD.";
     case 422: return `Dữ liệu không hợp lệ: ${err.detail}`;
     // Phase 12c: backend gửi "Too many requests. Try again in 42 seconds." -> lấy số giây ra
@@ -108,10 +117,18 @@ function describeEn(err: ApiError): string {
   switch (err.status) {
     case 0: return "Can't reach the backend. Check that it is running (`docker compose ps`).";
     case 401: return "Please log in (your session may have expired, or the admin API key is wrong).";
-    case 403: return "This account doesn't have permission for that.";
+    case 403:
+      if (/registration limit/i.test(err.detail)) return "Today's sign-up limit has been reached. Please come back tomorrow.";
+      if (/registration/i.test(err.detail)) return "Sign-up is not open right now.";
+      return "This account doesn't have permission for that.";
     case 404: return "Not found (was the collection, document or chat deleted?).";
     case 409: return `Duplicate: ${err.detail}`;
-    case 413: return "The file is too large.";
+    case 413: {
+      const files = /max (\d+)\)/.exec(err.detail);
+      if (/already has/i.test(err.detail)) return `This collection already holds ${files?.[1] ?? "the maximum number of"} files. Delete one to upload more.`;
+      if (/storage limit/i.test(err.detail)) return "This collection is out of storage. Delete a file to upload more.";
+      return "The file is too large.";
+    }
     case 415: return "Unsupported file type. Only PDF, DOCX, TXT and MD are accepted.";
     case 422: return `Invalid input: ${err.detail}`;
     case 429: {
@@ -180,6 +197,9 @@ export const api = {
   // ---- đăng nhập (Phase 12b) ----
   login: (email: string, password: string) =>
     request<TokenResponse>("/auth/login", { method: "POST", body: { email, password } }),
+  register: (email: string, password: string, name: string | null) =>
+    request<RegisterResponse>("/auth/register", { method: "POST", body: { email, password, name } }),
+  authOptions: () => request<AuthOptions>("/auth/options"),
   me: (auth: Credentials) => request<Me>("/auth/me", { auth }),
 
   // ---- app công khai: ai cũng gọi được; app riêng tư: cần đăng nhập (auth) ----

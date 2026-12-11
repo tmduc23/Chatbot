@@ -15,7 +15,8 @@ from fastapi.responses import JSONResponse
 from app.core.exceptions import (
     AppError, ApplicationAlreadyExistsError, ApplicationNotFoundError, AuthDisabledError, AuthenticationError,
     ChatSessionNotFoundError, DocumentNotFoundError, DuplicateDocumentError, EmbeddingError, EmptyDocumentError,
-    FileTooLargeError, IngestionError, InvalidQuestionError, LLMError, PermissionDeniedError, RateLimitExceededError,
+    FileTooLargeError, IngestionError, InvalidQuestionError, LLMError, PermissionDeniedError, QuotaExceededError, RateLimitExceededError,
+    RegistrationClosedError,
     RerankError, UnsupportedFileTypeError, UserAlreadyExistsError, UserNotFoundError, WeakPasswordError,
 )
 from app.core.metrics import UPSTREAM_ERRORS as UPSTREAM_ERRORS_TOTAL   # tên UPSTREAM_ERRORS đã dùng ở dưới
@@ -32,12 +33,14 @@ STATUS_BY_ERROR: list[tuple[type[AppError], int]] = [
     (AuthDisabledError, 404),
     (AuthenticationError, 401),       # Phase 12b
     (PermissionDeniedError, 403),     # Phase 12b
+    (RegistrationClosedError, 403),
     (RateLimitExceededError, 429),    # Phase 12c
     (UserAlreadyExistsError, 409),
 
     (ApplicationAlreadyExistsError, 409),
     (DuplicateDocumentError, 409),
     (FileTooLargeError, 413),
+    (QuotaExceededError, 413),
     (UnsupportedFileTypeError, 415),
     (EmptyDocumentError, 422),
     (InvalidQuestionError, 422),

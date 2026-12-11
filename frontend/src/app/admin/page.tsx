@@ -16,9 +16,9 @@ import { SessionList } from "@/components/SessionList";
 import { UploadBox } from "@/components/UploadBox";
 import { useI18n } from "@/components/I18nProvider";
 import { api, friendlyError } from "@/lib/api";
-import { credentialsStore } from "@/lib/storage";
+import { credentialsStore, lastAppStore } from "@/lib/storage";
 import { isProcessing, uploadNotice } from "@/lib/upload";
-import type { Application, Credentials, DocumentItem, SessionDetail, SessionSummary } from "@/lib/types";
+import type { Application, AuthOptions, Credentials, DocumentItem, SessionDetail, SessionSummary } from "@/lib/types";
 
 type Notice = { kind: "ok"; text: string } | { kind: "error"; error: unknown } | { kind: "upload"; doc: DocumentItem };
 
@@ -27,6 +27,8 @@ export default function AdminPage() {
   const [credentials, setCredentials] = useState<Credentials | null>(null);   // Phase 12b: token hoặc API key
   const [applications, setApplications] = useState<Application[]>([]);
   const [appId, setAppId] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);   // superadmin / API key: thấy mọi bộ, được tạo bộ mới
+  const [options, setOptions] = useState<AuthOptions | null>(null);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [openSession, setOpenSession] = useState<SessionDetail | null>(null);
@@ -39,9 +41,22 @@ export default function AdminPage() {
 
   const loadApplications = useCallback(async (selectId?: string) => {
     try {
-      const apps = await api.listApplications(credentials ?? undefined);
+      let apps = await api.listApplications(credentials ?? undefined);
+      let admin = credentials?.kind === "key";
+      if (credentials?.kind === "token") {
+        // Người dùng thường chỉ quản lý bộ mình là editor (vd. bộ riêng lúc tự đăng ký), không thấy bộ công khai
+        const me = await api.me(credentials);
+        admin = me.is_superadmin;
+        if (!admin) {
+          const editable = new Set(me.memberships.filter((m) => m.role === "editor").map((m) => m.application_id));
+          apps = apps.filter((a) => editable.has(a.id));
+        }
+      }
+      setIsAdmin(admin);
       setApplications(apps);
-      setAppId((current) => selectId ?? (apps.some((a) => a.id === current) ? current : apps[0]?.id ?? ""));
+      const last = lastAppStore.get();
+      setAppId((current) => selectId
+        ?? (apps.some((a) => a.id === current) ? current : apps.find((a) => a.id === last)?.id ?? apps[0]?.id ?? ""));
     } catch (err) {
       showError(err);
     }
@@ -71,6 +86,10 @@ export default function AdminPage() {
   useEffect(() => {
     void loadApplications();
   }, [loadApplications]);
+
+  useEffect(() => {
+    api.authOptions().then(setOptions).catch(() => setOptions(null));   // backend cũ: không có -> bỏ dòng hạn mức
+  }, []);
 
   function changeCredentials(c: Credentials | null) {
     credentialsStore.set(c);
@@ -175,9 +194,20 @@ export default function AdminPage() {
             </div>
           )}
 
-          <UploadBox disabled={!appId || !credentials} onUpload={upload} />
+          {credentials && !appId && applications.length === 0 && (
+            <p className="border border-line bg-surface px-4 py-3 text-sm text-muted">{t.noEditableApps}</p>
+          )}
+
+          <div className="flex flex-col gap-2">
+            <UploadBox disabled={!appId || !credentials} onUpload={upload} />
+            {credentials && !isAdmin && appId && options?.auth_enabled && (
+              <p className="tabular text-xs text-muted">
+                {t.quotaLine(documents.filter((d) => d.status !== "FAILED").length, options.max_documents, options.max_storage_mb)}
+              </p>
+            )}
+          </div>
           <DocumentTable documents={documents} onDelete={(d) => void remove(d)} />
-          <CreateApplicationForm onCreate={create} />
+          {isAdmin && <CreateApplicationForm onCreate={create} />}
         </main>
 
         <aside className="flex min-w-0 flex-col gap-4">

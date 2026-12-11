@@ -180,6 +180,7 @@ def _limits(scope: str, s: Settings) -> list[tuple[int, int]]:
         "chat": [(s.rate_limit_chat_per_minute, 60), (s.rate_limit_chat_per_day, 86400)],
         "login": [(s.rate_limit_login_per_minute, 60)],
         "upload": [(s.rate_limit_upload_per_minute, 60)],
+        "register": [(s.rate_limit_register_per_hour, 3600)],
     }[scope]
 
 

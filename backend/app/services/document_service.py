@@ -32,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
+    QuotaExceededError,
     ApplicationNotFoundError, DocumentNotFoundError ,DuplicateDocumentError, EmptyDocumentError,
     FileTooLargeError, UnsupportedFileTypeError,
 )
@@ -247,6 +248,17 @@ class DocumentService:
             if background:          # Phase 12a: chỉ xếp hàng, worker xử lý sau
                 return self.submit_file(application_id, tmp_path, filename=safe_name)
             return self.ingest_file(application_id, tmp_path, filename=safe_name)
+
+    def check_quota(self, application_id: str, incoming_bytes: int, max_documents: int, max_storage_mb: int) -> None:
+        """Bộ tài liệu của người dùng thường: tối đa N file và M MB file gốc (file FAILED không tính)."""
+        docs = [d for d in doc_repo.list_documents(self.db, application_id) if d.status != DocumentStatus.FAILED]
+        if len(docs) >= max_documents:
+            raise QuotaExceededError(f"This collection already has {len(docs)} files (max {max_documents})")
+        used = sum(Path(d.storage_path).stat().st_size for d in docs if Path(d.storage_path).is_file())
+        if used + incoming_bytes > max_storage_mb * 1024 * 1024:
+            raise QuotaExceededError(
+                f"Storage limit reached: {used / 1048576:.1f}MB used of {max_storage_mb}MB"
+            )
 
     def list_documents(self, application_id: str) -> list[Document]:
         app_repo.require(self.db, application_id)

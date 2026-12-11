@@ -102,6 +102,20 @@ export type TokenResponse = {
   expires_in: number; // giây
 };
 
+export type RegisterResponse = TokenResponse & {
+  application_id: string; // bộ tài liệu riêng vừa tạo cho người đăng ký
+};
+
+// GET /auth/options: có cho tự đăng ký không + giới hạn mỗi bộ tài liệu
+export type AuthOptions = {
+  auth_enabled: boolean;
+  registration_enabled: boolean;
+  max_documents: number;
+  max_storage_mb: number;
+  max_upload_mb: number;
+  min_password_chars: number;
+};
+
 export type Me = {
   id: string;
   email: string;

@@ -13,8 +13,10 @@ Vai trò đọc lại từ DB ở MỖI request (không nhét vào token): thu h
 có hiệu lực ngay, không phải chờ token hết hạn.
 Phần "được làm gì" (authorization) nằm ở app/services/access.py.
 """
+import secrets
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from types import MappingProxyType
 from typing import Literal
 
@@ -23,13 +25,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.exceptions import (
-    AuthenticationError, UserAlreadyExistsError, UserNotFoundError, WeakPasswordError,
+    AuthenticationError, RegistrationClosedError, UserAlreadyExistsError, UserNotFoundError, WeakPasswordError,
 )
 from app.core.security import (
     DUMMY_PASSWORD_HASH, MIN_JWT_SECRET_CHARS, MIN_PASSWORD_CHARS, InvalidTokenError, create_access_token,
     decode_access_token, hash_password, verify_password,
 )
-from app.models import ROLES, User
+from app.models import ROLE_EDITOR, ROLES, User
 from app.repositories import application_repository as app_repo
 from app.repositories import user_repository as user_repo
 
@@ -55,6 +57,13 @@ class Principal:
 
 ANONYMOUS = Principal(kind="anonymous")
 SERVICE = Principal(kind="service")
+
+
+@dataclass(frozen=True)
+class RegisterResult:
+    access_token: str
+    expires_in: int
+    application_id: str   # bộ tài liệu riêng vừa tạo cho người này
 
 
 @dataclass(frozen=True)
@@ -103,6 +112,40 @@ class AuthService:
         minutes = self.settings.access_token_minutes
         token = create_access_token(user.id, self._secret(), minutes)
         return LoginResult(access_token=token, expires_in=minutes * 60, user=user)
+
+    # ---- tự đăng ký ----
+
+    def register(self, email: str, password: str, name: str | None = None,
+                 now: datetime | None = None) -> RegisterResult:
+        """Tạo tài khoản + 1 bộ tài liệu RIÊNG TƯ (chỉ người này là editor) trong CÙNG 1 transaction.
+
+        Người khác (kể cả khách) không thấy bộ này: is_public=false và không ai khác là thành viên.
+        """
+        if not self.settings.registration_enabled:
+            raise RegistrationClosedError("Registration is closed")
+        secret = self._secret()   # thiếu JWT_SECRET -> báo lỗi TRƯỚC khi tạo gì trong DB
+        _check_password(password)
+        now = now or datetime.now(timezone.utc)
+        if user_repo.count_registered_since(self.db, now - timedelta(days=1)) >= self.settings.registration_max_per_day:
+            raise RegistrationClosedError("Registration limit reached for today. Please try again tomorrow.")
+        normalized = user_repo.normalize_email(email)
+        if user_repo.get_by_email(self.db, normalized) is not None:
+            raise UserAlreadyExistsError(f"User '{normalized}' already exists")
+
+        local = normalized.split("@", 1)[0][:60] or "me"
+        try:
+            user = user_repo.create(self.db, normalized, hash_password(password), name)
+            # id ngẫu nhiên: không lộ email trong URL/log, không đoán được bộ của người khác
+            app_id = f"u-{secrets.token_hex(6)}"
+            app_repo.create(self.db, app_id, (name or local)[:200], None, is_public=False)
+            user_repo.set_role(self.db, app_id, user.id, ROLE_EDITOR)
+            self.db.commit()
+        except IntegrityError:
+            self.db.rollback()
+            raise UserAlreadyExistsError(f"User '{normalized}' already exists") from None
+        minutes = self.settings.access_token_minutes
+        token = create_access_token(user.id, secret, minutes)
+        return RegisterResult(access_token=token, expires_in=minutes * 60, application_id=app_id)
 
     def principal_from_token(self, token: str) -> Principal:
         try:

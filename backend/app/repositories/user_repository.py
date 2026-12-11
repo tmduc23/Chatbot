@@ -6,7 +6,9 @@ Repository KHÔNG commit (service / script commit).
 """
 import uuid
 
-from sqlalchemy import delete, select
+from datetime import datetime
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import ApplicationMember, User
@@ -31,6 +33,13 @@ def create(db: Session, email: str, password_hash: str | None, name: str | None 
     db.add(user)
     db.flush()
     return user
+
+
+def count_registered_since(db: Session, since: datetime) -> int:
+    """Số tài khoản thường (không phải superadmin) tạo từ `since` -> giới hạn đăng ký mỗi ngày."""
+    return db.scalar(
+        select(func.count()).select_from(User).where(User.created_at >= since, User.is_superadmin.is_(False))
+    ) or 0
 
 
 def roles_of(db: Session, user_id: uuid.UUID) -> dict[str, str]:
