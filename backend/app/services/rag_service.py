@@ -149,8 +149,11 @@ class RAGService:
         self.answer_prompt = check_answer_prompt(answer_prompt)   # "v3" | "v4" | "v5" (ANSWER_PROMPT trong .env)
 
     def ask(self, question: str, application_id: str,
-            document_ids: Sequence[uuid.UUID] | None = None) -> RAGAnswer:
-        """document_ids: None = hỏi cả application; [id...] = chế độ paper (chỉ tìm trong các tài liệu này)."""
+            document_ids: Sequence[uuid.UUID] | None = None,
+            on_delta: Callable[[str], None] | None = None) -> RAGAnswer:
+        """document_ids: None = hỏi cả application; [id...] = chế độ paper (chỉ tìm trong các tài liệu này).
+        on_delta: nhận từng đoạn chữ LLM viết ra (streaming). Bản nháp này CHƯA qua kiểm tra trích dẫn /
+        grounding; câu trả lời chính thức vẫn là RAGAnswer.answer trả về cuối cùng."""
         t0 = time.perf_counter()
         if self.require_application is not None:
             # Gõ sai --app (vd. "cvv") trước đây vẫn chạy: retrieval rỗng -> "không có thông tin".
@@ -168,8 +171,10 @@ class RAGService:
         domain = self.pipeline.domain_resolver(application_id) if self.pipeline.domain_resolver else None
 
         t1 = time.perf_counter()
-        response = self.llm.generate(build_answer_prompt(q, context.text, self.answer_prompt),
-                                     build_answer_system_instruction(domain, self.answer_prompt))
+        prompt = build_answer_prompt(q, context.text, self.answer_prompt)
+        system = build_answer_system_instruction(domain, self.answer_prompt)
+        response = (self.llm.stream(prompt, system, on_delta) if on_delta is not None
+                    else self.llm.generate(prompt, system))
         llm_ms = (time.perf_counter() - t1) * 1000
 
         # --- Lớp 2: LLM báo thiếu thông tin ---

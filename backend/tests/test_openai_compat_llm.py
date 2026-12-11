@@ -115,3 +115,40 @@ def test_error_body_not_retryable_raises() -> None:
     with pytest.raises(LLMError, match="bad request"):
         llm.generate("q")
     assert len(stub.calls) == 1
+
+# ---- streaming (POST /chat/stream) ----
+
+def _chunk(text: str | None, finish_reason: str | None = None) -> SimpleNamespace:
+    return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text), finish_reason=finish_reason)])
+
+
+def test_stream_sends_deltas_and_returns_full_text() -> None:
+    llm, stub = _llm([iter([_chunk("Có "), _chunk(None), _chunk("[Source 1]."), _chunk(None, "stop")])])
+    deltas: list[str] = []
+    result = llm.stream("the prompt", "the rules", on_delta=deltas.append)
+
+    assert deltas == ["Có ", "[Source 1]."]
+    assert result.text == "Có [Source 1]."
+    assert stub.calls[0]["stream"] is True
+
+
+def test_stream_without_callback_falls_back_to_generate() -> None:
+    llm, stub = _llm([_resp("Có [Source 1].")])
+    assert llm.stream("p").text == "Có [Source 1]."
+    assert "stream" not in stub.calls[0]
+
+
+def test_stream_empty_answer_raises() -> None:
+    llm, _ = _llm([iter([_chunk(None, "length")])])
+    with pytest.raises(LLMError, match="length"):
+        llm.stream("p", on_delta=lambda _: None)
+
+
+def test_stream_error_mid_way_raises_llm_error() -> None:
+    def broken():
+        yield _chunk("Có ")
+        raise RuntimeError("connection reset")
+
+    llm, _ = _llm([broken()])
+    with pytest.raises(LLMError, match="connection reset"):
+        llm.stream("p", on_delta=lambda _: None)

@@ -453,3 +453,51 @@ def test_message_saved_before_phase10b_has_null_text(client: TestClient, cv_app:
     assert r.status_code == 200, r.text                                # không vỡ vì thiếu field
     assert r.json()["messages"][1]["sources"][0]["text"] is None
 
+
+
+# ======================= streaming (SSE) =======================
+
+def _sse_events(text: str) -> list[tuple[str, dict]]:
+    """Tách body text/event-stream thành [(event, data), ...] (bỏ dòng comment ': open')."""
+    import json
+    events = []
+    for block in text.split("\n\n"):
+        lines = [line for line in block.splitlines() if line and not line.startswith(":")]
+        if not lines:
+            continue
+        kind = next(line[7:] for line in lines if line.startswith("event: "))
+        data = json.loads(next(line[6:] for line in lines if line.startswith("data: ")))
+        events.append((kind, data))
+    return events
+
+
+def test_chat_stream_sends_deltas_then_done(client: TestClient, cv_app: str, db: Session) -> None:
+    r = client.post(f"{API}/chat/stream", json={"application_id": cv_app, "query": "What did Duc build?"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    events = _sse_events(r.text)
+    kinds = [k for k, _ in events]
+    assert kinds[0] == "delta" and kinds[-1] == "done"
+    done = events[-1][1]
+    assert done["answer"] == "Duc built a RAG chatbot [Source 1]."
+    assert done["sources"][0]["filename"] == "cv.txt"
+    # lượt chat được lưu như POST /chat thường
+    session_id = uuid.UUID(done["session_id"])
+    count = db.scalar(select(func.count()).select_from(Message).where(Message.session_id == session_id))
+    assert count == 2
+
+
+def test_chat_stream_llm_error_becomes_error_event(client: TestClient, cv_app: str, llm: ScriptedLLM) -> None:
+    llm.fail_answer = True
+    r = client.post(f"{API}/chat/stream", json={"application_id": cv_app, "query": "What did Duc build?"})
+    assert r.status_code == 200
+    kind, data = _sse_events(r.text)[-1]
+    assert kind == "error" and data["status"] == 503
+    assert "secret" not in data["detail"]
+
+
+def test_chat_stream_unknown_session_is_404_event(client: TestClient, cv_app: str) -> None:
+    r = client.post(f"{API}/chat/stream", json={"application_id": cv_app, "query": "hi",
+                                                "session_id": str(uuid.uuid4())})
+    kind, data = _sse_events(r.text)[-1]
+    assert kind == "error" and data["status"] == 404

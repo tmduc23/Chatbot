@@ -1,11 +1,13 @@
 "use client";
 
-// Nút "Giao diện": chọn Sáng / Tối / Theo máy và màu chủ đạo. Lưu vào localStorage.
+// Nút "Giao diện": chọn Sáng / Tối / Theo máy và màu nhấn. Lưu vào localStorage.
 // Giá trị được ghi lên <html data-theme data-accent>, CSS trong globals.css lo phần đổi màu.
 
 import { useEffect, useRef, useState } from "react";
 import { accentStore, themeStore } from "@/lib/storage";
 import { ACCENTS, THEME_PREFS, resolveTheme, type Accent, type ThemePref } from "@/lib/theme";
+import { Icon } from "./Icon";
+import { useI18n } from "./I18nProvider";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -16,12 +18,13 @@ function apply(pref: ThemePref, accent: Accent) {
 }
 
 export function ThemeMenu() {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [pref, setPref] = useState<ThemePref>("system");
   const [accent, setAccent] = useState<Accent>("blue");
   const boxRef = useRef<HTMLDivElement>(null);
+  const prefLabel: Record<ThemePref, string> = { light: t.themeLight, dark: t.themeDark, system: t.themeSystem };
 
-  // Đọc lựa chọn đã lưu SAU khi trang hiện (localStorage chỉ có trên trình duyệt, không có lúc render ở server)
   useEffect(() => {
     setPref(themeStore.get());
     setAccent(accentStore.get());
@@ -70,51 +73,48 @@ export function ThemeMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Giao diện"
-        title="Giao diện"
-        className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:border-brand"
+        aria-label={t.appearance}
+        title={t.appearance}
+        className="flex h-9 w-9 items-center justify-center rounded-sm border border-line-strong text-ink hover:border-brand"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
-        </svg>
+        <Icon name="contrast" />
       </button>
 
       {open && (
         <div
           role="dialog"
-          aria-label="Tuỳ chỉnh giao diện"
-          className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-line bg-surface p-4 text-ink shadow-xl"
+          aria-label={t.appearanceTitle}
+          className="absolute right-0 top-11 z-50 w-64 rounded-sm border border-line-strong bg-surface p-4 text-ink shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
         >
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Chế độ</p>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-2 p-1">
-            {THEME_PREFS.map((t) => (
+          <p className="mb-2 text-xs font-semibold text-muted">{t.mode}</p>
+          <div className="grid grid-cols-3 gap-0.5 rounded-sm border border-line p-0.5">
+            {THEME_PREFS.map((p) => (
               <button
-                key={t.value}
+                key={p.value}
                 type="button"
-                onClick={() => choosePref(t.value)}
-                aria-pressed={pref === t.value}
-                className={`h-9 rounded-md text-sm font-medium ${
-                  pref === t.value ? "bg-surface text-ink shadow" : "text-muted hover:text-ink"
+                onClick={() => choosePref(p.value)}
+                aria-pressed={pref === p.value}
+                className={`h-8 rounded-[1px] text-sm font-medium ${
+                  pref === p.value ? "bg-ink text-bg" : "text-muted hover:text-ink"
                 }`}
               >
-                {t.label}
+                {prefLabel[p.value]}
               </button>
             ))}
           </div>
 
-          <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Màu chủ đạo</p>
-          <div className="flex gap-2">
+          <p className="mb-2 mt-4 text-xs font-semibold text-muted">{t.accent}</p>
+          <div className="flex gap-2.5">
             {ACCENTS.map((a) => (
               <button
                 key={a.value}
                 type="button"
                 onClick={() => chooseAccent(a.value)}
                 aria-pressed={accent === a.value}
-                aria-label={a.label}
-                title={a.label}
+                aria-label={t.accentNames[a.value]}
+                title={t.accentNames[a.value]}
                 style={{ background: a.swatch }}
-                className={`h-9 w-9 rounded-full ring-offset-2 ring-offset-surface ${
+                className={`h-8 w-8 rounded-sm ring-offset-2 ring-offset-surface transition-transform ${
                   accent === a.value ? "ring-2 ring-ink" : "hover:scale-110"
                 }`}
               />

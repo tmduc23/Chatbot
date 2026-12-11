@@ -1,3 +1,5 @@
+import { DICTS, type Lang } from "./i18n.ts";
+
 // Danh sách các cuộc chat của trình duyệt này (thanh bên). Lưu trong localStorage theo từng application.
 // Vì sao không gọi GET /chat/sessions? API đó là API QUẢN TRỊ (cần X-API-Key, thấy phiên của mọi người).
 // Trang chat công khai chỉ nên thấy phiên của chính mình -> tự nhớ id các phiên đã tạo.
@@ -49,14 +51,15 @@ export function parseSessions(raw: string | null): SavedSession[] {
 }
 
 
-// "vừa xong", "5 phút trước", "3 giờ trước", "hôm qua", "12/10/2026"
-export function relativeTime(iso: string, now: Date = new Date()): string {
+// "vừa xong", "5 phút trước", "3 giờ trước", "hôm qua", "12/10/2026" (hoặc bản tiếng Anh)
+export function relativeTime(iso: string, now: Date = new Date(), lang: Lang = "vi"): string {
+  const t = DICTS[lang];
   const diff = Math.max(0, now.getTime() - new Date(iso).getTime());
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return "vừa xong";
-  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 1) return t.justNow;
+  if (minutes < 60) return t.minutesAgo(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} giờ trước`;
-  if (hours < 48) return "hôm qua";
-  return new Date(iso).toLocaleDateString("vi-VN");
+  if (hours < 24) return t.hoursAgo(hours);
+  if (hours < 48) return t.yesterday;
+  return new Date(iso).toLocaleDateString(t.locale);
 }

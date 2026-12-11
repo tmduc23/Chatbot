@@ -2,13 +2,14 @@
 
 // Phase 12b: nút đăng nhập trên thanh tiêu đề (dùng chung cho trang Chat và Quản trị).
 //   - Đăng nhập bằng email + mật khẩu -> backend trả token -> lưu sessionStorage (credentialsStore).
-//   - Hoặc dán Admin API key (X-API-Key) như Phase 10, cho bạn khi chưa tạo user.
+//   - Hoặc dán Admin API key (X-API-Key).
 // Mật khẩu chỉ nằm trong state lúc gõ, gửi đi 1 lần rồi xoá, KHÔNG bao giờ lưu lại.
-// Form mở ra dạng bảng nổi (popover) để không chiếm chỗ trên thanh tiêu đề của điện thoại.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, friendlyError } from "@/lib/api";
 import type { Credentials } from "@/lib/types";
+import { Icon } from "./Icon";
+import { useI18n } from "./I18nProvider";
 
 type Props = {
   credentials: Credentials | null;
@@ -16,10 +17,12 @@ type Props = {
 };
 
 const input =
-  "h-10 w-full rounded-lg border border-line bg-surface-2 px-3 text-sm text-ink focus:border-brand focus:outline-none";
-const button = "h-10 rounded-lg border border-line px-3 text-sm font-medium text-ink hover:border-brand disabled:opacity-40";
+  "h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none";
+const ghost =
+  "flex h-9 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:border-brand disabled:opacity-40";
 
 export function LoginBox({ credentials, onChange }: Props) {
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"email" | "key">("email");
   const [email, setEmail] = useState("");
@@ -27,15 +30,32 @@ export function LoginBox({ credentials, onChange }: Props) {
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
-  // Đã đăng nhập: hiện ai đang đăng nhập + nút đăng xuất
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   if (credentials) {
     return (
       <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
-        <span className="hidden max-w-40 truncate sm:inline">
-          {credentials.kind === "token" ? credentials.email : "Admin API key"}
+        <span className="hidden max-w-40 truncate md:inline">
+          {credentials.kind === "token" ? credentials.email : t.adminKey}
         </span>
-        <button type="button" className={button} onClick={() => onChange(null)}>Đăng xuất</button>
+        <button type="button" className={ghost} onClick={() => onChange(null)} title={t.logout}>
+          <Icon name="logout" size={16} />
+          <span className="hidden sm:inline">{t.logout}</span>
+        </button>
       </div>
     );
   }
@@ -57,7 +77,7 @@ export function LoginBox({ credentials, onChange }: Props) {
       onChange({ kind: "token", token: res.access_token, email: email.trim().toLowerCase() });
       setOpen(false);
     } catch (err) {
-      setError(friendlyError(err));
+      setError(friendlyError(err, lang));
     } finally {
       setPassword(""); // sai hay đúng cũng xoá mật khẩu khỏi bộ nhớ
       setBusy(false);
@@ -65,33 +85,34 @@ export function LoginBox({ credentials, onChange }: Props) {
   }
 
   return (
-    <div className="relative">
-      <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>
-        Đăng nhập
+    <div ref={boxRef} className="relative">
+      <button type="button" className={ghost} aria-expanded={open} onClick={() => setOpen(!open)} title={t.login}>
+        <Icon name="login" size={16} />
+        <span className="hidden sm:inline">{t.login}</span>
       </button>
       {open && (
         <form
-          className="absolute right-0 top-12 z-30 flex w-72 flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-lg"
+          className="absolute right-0 top-11 z-30 flex w-72 flex-col gap-2 rounded-sm border border-line-strong bg-surface p-3 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
           onSubmit={(e) => void submit(e)}
         >
           {mode === "email" ? (
             <>
               <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email" autoComplete="username" aria-label="Email" className={input} />
+                placeholder={t.email} autoComplete="username" aria-label={t.email} className={input} />
               <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-                placeholder="Mật khẩu" autoComplete="current-password" aria-label="Mật khẩu" className={input} />
+                placeholder={t.password} autoComplete="current-password" aria-label={t.password} className={input} />
             </>
           ) : (
             <input type="password" required value={key} onChange={(e) => setKey(e.target.value)}
               placeholder="ADMIN_API_KEY" autoComplete="off" aria-label="X-API-Key" className={input} />
           )}
           <button type="submit" disabled={busy}
-            className="h-10 rounded-lg bg-brand px-3 text-sm font-semibold text-brand-fg hover:opacity-90 disabled:opacity-40">
-            {mode === "email" ? "Đăng nhập" : "Dùng key"}
+            className="h-10 rounded-sm bg-brand px-3 text-sm font-semibold text-brand-fg hover:opacity-90 disabled:opacity-40">
+            {mode === "email" ? t.login : t.useKey}
           </button>
-          <button type="button" className="text-xs text-muted underline"
+          <button type="button" className="self-start text-xs text-muted underline underline-offset-2 hover:text-ink"
             onClick={() => { setMode(mode === "email" ? "key" : "email"); setError(null); }}>
-            {mode === "email" ? "Dùng Admin API key" : "Dùng email + mật khẩu"}
+            {mode === "email" ? t.switchToKey : t.switchToEmail}
           </button>
           {error && <span role="alert" className="text-xs text-danger">{error}</span>}
         </form>

@@ -66,7 +66,8 @@ class ChatService:
 
     def chat(self, application_id: str, query: str, session_id: uuid.UUID | None = None,
              document_ids: Sequence[uuid.UUID] | None = None,
-             user_id: uuid.UUID | None = None) -> ChatTurn:
+             user_id: uuid.UUID | None = None,
+             on_delta: Callable[[str], None] | None = None) -> ChatTurn:
         """user_id (Phase 12b): người đang chat (None = khách). Phiên mới gắn với user này;
         tiếp tục phiên đã gắn với user KHÁC -> ChatSessionNotFoundError (không lộ là phiên có tồn tại)."""
         t0 = time.perf_counter()
@@ -94,7 +95,7 @@ class ChatService:
         if self.condenser is not None and history:
             standalone = self.condenser.condense(question, history).question
 
-        snap = self._answer(application_id, standalone, document_ids)
+        snap = self._answer(application_id, standalone, document_ids, on_delta)
 
         if session is None:
             session = chat_repo.create_session(self.db, application_id, user_id=user_id)
@@ -131,10 +132,13 @@ class ChatService:
         )
 
     def _answer(self, application_id: str, question: str,
-                document_ids: Sequence[uuid.UUID] | None) -> AnswerSnapshot:
+                document_ids: Sequence[uuid.UUID] | None,
+                on_delta: Callable[[str], None] | None = None) -> AnswerSnapshot:
         """Phase 12c: lấy từ cache nếu có, không thì chạy RAG rồi cất vào cache (ghi cùng commit với lượt chat).
         document_ids (chế độ paper) nằm trong key: cùng câu hỏi ở 2 paper khác nhau là 2 câu trả lời khác nhau."""
-        scope = {"document_ids": list(document_ids)} if document_ids else {}
+        scope: dict = {"document_ids": list(document_ids)} if document_ids else {}
+        if on_delta is not None:
+            scope["on_delta"] = on_delta     # streaming: cache trúng thì không có delta, chỉ có kết quả cuối
         if self.cache is None:
             return AnswerSnapshot.from_rag(self.rag.ask(question, application_id, **scope))
         key = self.cache.key_for(application_id, question, document_ids)

@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 /*
-  Màu theo "token" (tên theo vai trò, không theo màu): bg-surface, text-muted, border-line, bg-brand...
-  Giá trị thật nằm ở biến CSS bên dưới -> đổi sáng/tối hay màu chủ đạo chỉ là đổi biến,
-  không phải sửa class ở từng component.
+  Thế giới "trang bài báo có ghi chú lề": nền trắng lạnh, mực đậm, một màu xanh tạp chí đánh dấu trích dẫn,
+  đường kẻ mảnh, góc vuông. Đỏ gỉ (warn) chỉ dành cho câu từ chối.
+  Màu theo vai trò (bg-surface, text-muted, border-line, bg-brand...) -> đổi sáng/tối hay màu nhấn chỉ là đổi biến.
   - <html data-theme="light|dark">  : chế độ sáng / tối
-  - <html data-accent="blue|...">   : màu chủ đạo
+  - <html data-accent="blue|...">   : màu nhấn
 */
 @theme inline {
   --color-bg: var(--bg);
+  --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-ink: var(--text);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-brand-soft: var(--brand-soft);
@@ -26,62 +28,99 @@
   --color-ok: var(--ok-text);
   --color-ok-bg: var(--ok-bg);
   --color-ok-line: var(--ok-line);
-  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+  --font-sans: var(--font-ui), system-ui, sans-serif;
+  --font-serif: var(--font-text), Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 }
 
-/* ---- Sáng (mặc định) ---- */
+/* ---- Sáng (mặc định): giấy trắng lạnh dưới ánh sáng văn phòng ---- */
 :root {
   color-scheme: light;
-  --bg: #f4f6fa;
+  --bg: #f6f7f8;
   --surface: #ffffff;
-  --surface-2: #eef1f6;
-  --text: #14213d;
-  --muted: #5b6475;
-  --line: #e1e5ec;
+  --surface-2: #eef0f3;
+  --text: #16181d;
+  --muted: #5a616d;
+  --line: #dfe2e6;
+  --line-strong: #c4c9d0;
   --brand-fg: #ffffff;
-  --warn-text: #8a5300; --warn-bg: #fff7e8; --warn-line: #f1c66f;
-  --danger-text: #9b1c1c; --danger-bg: #fdeeee; --danger-line: #f2b8b8;
-  --ok-text: #166534; --ok-bg: #eaf8ef; --ok-line: #a8dfbd;
-  --brand: #2563eb;
+  --warn-text: #9a3412; --warn-bg: #fdf3ee; --warn-line: #e8b9a1;
+  --danger-text: #a11d1d; --danger-bg: #fcefef; --danger-line: #efb8b8;
+  --ok-text: #1d6b3f; --ok-bg: #edf7f0; --ok-line: #a9d8ba;
+  --brand: #1f4e9c;
 }
-[data-accent="teal"]   { --brand: #0f766e; }
-[data-accent="violet"] { --brand: #6d28d9; }
-[data-accent="rose"]   { --brand: #be123c; }
-[data-accent="amber"]  { --brand: #b45309; }
+[data-accent="teal"]   { --brand: #0f6b63; }
+[data-accent="violet"] { --brand: #5b3fa0; }
+[data-accent="rose"]   { --brand: #a4243b; }
+[data-accent="amber"]  { --brand: #94560a; }
 
-/* ---- Tối ---- */
+/* ---- Tối: đọc paper lúc khuya, mực sáng trên giấy than ---- */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b1120;
-  --surface: #131b2e;
-  --surface-2: #1b2540;
-  --text: #e6eaf3;
-  --muted: #9ba5ba;
-  --line: #27324d;
-  --brand-fg: #0b1120;  /* màu chủ đạo ở chế độ tối là màu sáng -> chữ trên nút phải tối */
-  --warn-text: #f6c86b; --warn-bg: #2a2111; --warn-line: #6b5320;
-  --danger-text: #fca5a5; --danger-bg: #2c1517; --danger-line: #6e2b30;
-  --ok-text: #86efac; --ok-bg: #0f261a; --ok-line: #2b5e40;
-  --brand: #60a5fa;
+  --bg: #111418;
+  --surface: #171b21;
+  --surface-2: #1f242c;
+  --text: #e4e7ec;
+  --muted: #9aa3b0;
+  --line: #2a3039;
+  --line-strong: #3a424e;
+  --brand-fg: #0d1015;
+  --warn-text: #f0a37c; --warn-bg: #2a1a12; --warn-line: #6b3a22;
+  --danger-text: #f3a5a5; --danger-bg: #2c1517; --danger-line: #6e2b30;
+  --ok-text: #8fdcab; --ok-bg: #10241a; --ok-line: #2b5e40;
+  --brand: #8fb3ff;
 }
-[data-theme="dark"][data-accent="teal"]   { --brand: #2dd4bf; }
-[data-theme="dark"][data-accent="violet"] { --brand: #a78bfa; }
-[data-theme="dark"][data-accent="rose"]   { --brand: #fb7185; }
-[data-theme="dark"][data-accent="amber"]  { --brand: #fbbf24; }
+[data-theme="dark"][data-accent="teal"]   { --brand: #5fd0c3; }
+[data-theme="dark"][data-accent="violet"] { --brand: #b9a2f5; }
+[data-theme="dark"][data-accent="rose"]   { --brand: #f08aa0; }
+[data-theme="dark"][data-accent="amber"]  { --brand: #f0b45a; }
 
-/* Nền nhạt của màu chủ đạo (chip nguồn, mục đang chọn): pha màu chủ đạo với màu nền thẻ */
-:root { --brand-soft: color-mix(in oklab, var(--brand) 14%, var(--surface)); }
+:root {
+  /* nền nhạt của màu nhấn (ghi chú đang chọn, số trích dẫn) và nền thanh bên: pha màu nhấn vào nền */
+  --brand-soft: color-mix(in oklab, var(--brand) 12%, var(--surface));
+  --sidebar: color-mix(in oklab, var(--brand) 5%, var(--bg));
+}
 
 body {
   background: var(--bg);
   color: var(--text);
+  font-feature-settings: "kern";
 }
+
+/* Những phần trình duyệt tự vẽ cũng theo bảng màu */
+::selection { background: color-mix(in oklab, var(--brand) 28%, transparent); }
+textarea, input { caret-color: var(--brand); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.tabular { font-variant-numeric: tabular-nums; }
 
 /* Đổi theme: màu chuyển mượt thay vì "nháy" */
 body, header, aside, main, form, .theme-fade {
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
+
+/* Con trỏ nhấp nháy cuối bản nháp đang stream */
+@keyframes caret-blink { 50% { opacity: 0; } }
+.stream-caret {
+  display: inline-block; width: 0.5ch; height: 1.1em; margin-left: 1px; vertical-align: -0.15em;
+  background: var(--brand); animation: caret-blink 1s steps(1) infinite;
+}
+
+/* Thanh "đang tìm": một vệt màu nhấn chạy dọc đường kẻ */
+@keyframes rule-scan { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.rule-scan { position: relative; overflow: hidden; height: 1px; background: var(--line); }
+.rule-scan::after {
+  content: ""; position: absolute; inset: 0; width: 40%;
+  background: var(--brand); animation: rule-scan 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Ghi chú lề vừa được chọn: lóe nhẹ rồi tắt */
+@keyframes note-flash { from { background: var(--brand-soft); } to { background: transparent; } }
+.note-flash { animation: note-flash 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation: none !important; }
 }

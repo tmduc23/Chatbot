@@ -29,6 +29,7 @@
 import type {
   Application, ChatResponse, Credentials, DocumentItem, Me, SessionDetail, SessionSummary, TokenResponse,
 } from "./types.ts";
+import type { Lang } from "./i18n.ts";
 
 // Mục đích: lấy địa chỉ backend, mặc định localhost:8000, và bỏ dấu / thừa ở cuối
 // để khi ghép không ra "//api/v1".
@@ -66,17 +67,23 @@ export function parseDetail(body: unknown, fallback: string): string {
   return fallback;
 }
 
-// Câu tiếng Việt cho người dùng. Chi tiết kỹ thuật (detail) vẫn giữ trong ApiError để xem ở Console.
-export function friendlyError(err: unknown): string {
+// Câu cho người dùng (tiếng Việt mặc định, hoặc tiếng Anh). Chi tiết kỹ thuật (detail) vẫn giữ trong ApiError để xem ở Console.
+export function friendlyError(err: unknown, lang: Lang = "vi"): string {
   if (err instanceof ApiError) {
     // Phase 12d: lỗi phía server -> kèm mã để tra log: docker compose logs backend | grep <mã>
-    const code = err.status >= 500 && err.requestId ? ` (mã lỗi: ${err.requestId})` : "";
-    return describe(err) + code;
+    const code = err.status >= 500 && err.requestId
+      ? (lang === "vi" ? ` (mã lỗi: ${err.requestId})` : ` (error id: ${err.requestId})`)
+      : "";
+    return (lang === "vi" ? describeVi(err) : describeEn(err)) + code;
   }
-  return "Có lỗi không mong muốn. Xem Console (F12) để biết chi tiết.";
+  return lang === "vi"
+    ? "Có lỗi không mong muốn. Xem Console (F12) để biết chi tiết."
+    : "Something unexpected went wrong. Open the console (F12) for details.";
 }
 
-function describe(err: ApiError): string {
+const retrySeconds = (detail: string) => /(\d+) seconds?/.exec(detail)?.[1];
+
+function describeVi(err: ApiError): string {
   switch (err.status) {
     case 0: return "Không kết nối được backend. Kiểm tra `docker compose ps` xem backend có đang chạy không.";
     // Phase 12b: 401 = "bạn là ai?" (chưa đăng nhập / token hết hạn / sai key), 403 = "không đủ quyền"
@@ -89,11 +96,30 @@ function describe(err: ApiError): string {
     case 422: return `Dữ liệu không hợp lệ: ${err.detail}`;
     // Phase 12c: backend gửi "Too many requests. Try again in 42 seconds." -> lấy số giây ra
     case 429: {
-      const seconds = /(\d+) seconds?/.exec(err.detail)?.[1];
+      const seconds = retrySeconds(err.detail);
       return `Bạn gửi hơi nhanh. Đợi ${seconds ? `${seconds} giây` : "một lát"} rồi thử lại nhé.`;
     }
     case 503: return "Dịch vụ AI đang bận hoặc hết quota. Thử lại sau ít phút.";
     default: return `Lỗi ${err.status}: ${err.detail}`;
+  }
+}
+
+function describeEn(err: ApiError): string {
+  switch (err.status) {
+    case 0: return "Can't reach the backend. Check that it is running (`docker compose ps`).";
+    case 401: return "Please log in (your session may have expired, or the admin API key is wrong).";
+    case 403: return "This account doesn't have permission for that.";
+    case 404: return "Not found (was the collection, document or chat deleted?).";
+    case 409: return `Duplicate: ${err.detail}`;
+    case 413: return "The file is too large.";
+    case 415: return "Unsupported file type. Only PDF, DOCX, TXT and MD are accepted.";
+    case 422: return `Invalid input: ${err.detail}`;
+    case 429: {
+      const seconds = retrySeconds(err.detail);
+      return `You're sending questions a bit fast. Try again in ${seconds ? `${seconds} seconds` : "a moment"}.`;
+    }
+    case 503: return "The AI service is busy or out of quota. Try again in a few minutes.";
+    default: return `Error ${err.status}: ${err.detail}`;
   }
 }
 
@@ -191,3 +217,66 @@ export const api = {
   listSessions: (auth: Credentials, applicationId: string, limit = 20) =>
     request<SessionSummary[]>(`/chat/sessions?application_id=${q(applicationId)}&limit=${limit}`, { auth }),
 };
+
+// ---- Streaming (POST /chat/stream, Server-Sent Events) ----
+// onDelta nhận từng đoạn chữ LLM đang viết (bản nháp). Promise trả về ChatResponse chính thức (sự kiện "done").
+// Backend cũ chưa có /chat/stream (404/405) -> tự quay về POST /chat thường.
+export async function chatStream(
+  applicationId: string, query: string, sessionId: string | null, auth: Credentials | undefined,
+  onDelta: (text: string) => void,
+): Promise<ChatResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/v1/chat/stream`, {
+      method: "POST",
+      headers: { ...authHeaders(auth), "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify({ application_id: applicationId, query, session_id: sessionId }),
+    });
+  } catch {
+    throw new ApiError(0, "Network error");
+  }
+  if (response.status === 404 || response.status === 405) return api.chat(applicationId, query, sessionId, auth);
+  if (!response.ok || !response.body) {
+    const data: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, parseDetail(data, response.statusText), response.headers.get("X-Request-ID"));
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let end: number;
+    while ((end = buffer.indexOf("\n\n")) !== -1) {
+      const event = parseSseEvent(buffer.slice(0, end));
+      buffer = buffer.slice(end + 2);
+      if (!event) continue;
+      if (event.kind === "delta") onDelta(String((event.data as { text?: unknown }).text ?? ""));
+      else if (event.kind === "done") return event.data as ChatResponse;
+      else if (event.kind === "error") {
+        const e = event.data as { status?: number; detail?: string };
+        throw new ApiError(e.status ?? 500, e.detail ?? "Stream error");
+      }
+    }
+  }
+  throw new ApiError(0, "Stream ended without a result");
+}
+
+// "event: delta\ndata: {...}" -> { kind: "delta", data: {...} }. Dòng bắt đầu bằng ":" là comment -> bỏ.
+export function parseSseEvent(block: string): { kind: string; data: unknown } | null {
+  let kind = "message";
+  const data: string[] = [];
+  for (const line of block.replace(/\r/g, "").split("\n")) {
+    if (line.startsWith(":") || !line) continue;
+    if (line.startsWith("event:")) kind = line.slice(6).trim();
+    else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+  }
+  if (data.length === 0) return null;
+  try {
+    return { kind, data: JSON.parse(data.join("\n")) };
+  } catch {
+    return null;
+  }
+}

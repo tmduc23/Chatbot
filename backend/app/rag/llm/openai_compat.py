@@ -14,6 +14,7 @@ Tắt retry có sẵn của thư viện (max_retries=0) để không retry 2 t�
 """
 import logging
 import time
+from collections.abc import Callable
 from typing import Any
 
 from app.core.exceptions import LLMError
@@ -71,7 +72,43 @@ class OpenAICompatLLM(LLMProvider):
                     result.input_tokens, result.output_tokens, (time.perf_counter() - t0) * 1000)
         return result
 
-    def _call(self, messages: list[dict]) -> Any:
+    def stream(self, prompt: str, system_instruction: str | None = None,
+               on_delta: Callable[[str], None] | None = None) -> LLMResponse:
+        """Streaming thật: stream=True, mỗi chunk mang 1 đoạn chữ trong choices[0].delta.content.
+        Chỉ retry khi CHƯA nhận được chữ nào (lỗi lúc mở kết nối); lỗi giữa chừng -> LLMError."""
+        if on_delta is None:
+            return self.generate(prompt, system_instruction)
+        messages = []
+        if system_instruction:
+            messages.append({"role": "system", "content": system_instruction})
+        messages.append({"role": "user", "content": prompt})
+
+        t0 = time.perf_counter()
+        chunks = self._call(messages, stream=True)
+        parts: list[str] = []
+        finish_reason = None
+        try:
+            for chunk in chunks:
+                choices = getattr(chunk, "choices", None) or []
+                if not choices:
+                    continue
+                finish_reason = getattr(choices[0], "finish_reason", None) or finish_reason
+                delta = getattr(getattr(choices[0], "delta", None), "content", None)
+                if delta:
+                    parts.append(delta)
+                    on_delta(delta)
+        except Exception as exc:
+            raise LLMError(f"LLM stream failed: {exc}") from exc
+
+        text = "".join(parts).strip()
+        if not text:
+            raise LLMError(f"LLM returned an empty answer (finish_reason={finish_reason})")
+        logger.info("openai_compat_llm stream model=%s chars=%d llm_ms=%.0f", self.model, len(text),
+                    (time.perf_counter() - t0) * 1000)
+        return LLMResponse(text=text, model=self.model)
+
+    def _call(self, messages: list[dict], stream: bool = False) -> Any:
+        extra = {"stream": True} if stream else {}
         for attempt in range(self.MAX_RETRIES):
             try:
                 response = self._client.chat.completions.create(
@@ -79,6 +116,7 @@ class OpenAICompatLLM(LLMProvider):
                     messages=messages,
                     temperature=self.temperature,
                     max_tokens=self.max_output_tokens,
+                    **extra,
                 )
             except Exception as exc:
                 code = getattr(exc, "status_code", None)

@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { ALLOWED_EXTENSIONS, MAX_UPLOAD_MB, checkUpload } from "@/lib/upload";
+import { Icon } from "./Icon";
+import { useI18n } from "./I18nProvider";
 
 type Props = {
   disabled: boolean;
@@ -9,6 +11,7 @@ type Props = {
 };
 
 export function UploadBox({ disabled, onUpload }: Props) {
+  const { t, lang } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState<string | null>(null); // tên file đang nạp
@@ -17,7 +20,7 @@ export function UploadBox({ disabled, onUpload }: Props) {
   async function handle(files: FileList | null) {
     const file = files?.[0];
     if (!file || disabled || busy) return;
-    const invalid = checkUpload(file.name, file.size);
+    const invalid = checkUpload(file.name, file.size, lang);
     setProblem(invalid);
     if (invalid) return;
     setBusy(file.name);
@@ -33,7 +36,7 @@ export function UploadBox({ disabled, onUpload }: Props) {
     <div
       onDragOver={(e) => {
         e.preventDefault(); // bắt buộc, nếu không trình duyệt sẽ mở file thay vì thả vào đây
-        setDragging(true);
+        if (!disabled) setDragging(true);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => {
@@ -41,27 +44,32 @@ export function UploadBox({ disabled, onUpload }: Props) {
         setDragging(false);
         void handle(e.dataTransfer.files);
       }}
-      className={`flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center ${
-        dragging ? "border-brand bg-brand-soft" : "border-line bg-surface-2"
-      }`}
+      className={`flex flex-wrap items-center gap-4 border border-dashed px-5 py-5 transition-colors ${
+        dragging ? "border-brand bg-brand-soft" : "border-line-strong bg-surface"
+      } ${disabled ? "opacity-60" : ""}`}
     >
-      {busy ? (
-        <p className="font-semibold">Đang nạp “{busy}”… (đọc file, chia chunk, embedding)</p>
-      ) : (
-        <>
-          <p className="font-semibold">Kéo thả file vào đây</p>
-          <p className="text-sm text-muted">
-            {ALLOWED_EXTENSIONS.map((e) => e.toUpperCase()).join(", ")} · tối đa {MAX_UPLOAD_MB} MB
-          </p>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => inputRef.current?.click()}
-            className="h-10 rounded-lg bg-brand px-4 font-semibold text-brand-fg disabled:opacity-50"
-          >
-            Chọn file
-          </button>
-        </>
+      <Icon name="upload" size={22} className={busy ? "animate-pulse text-brand" : "text-muted"} />
+      <div className="mr-auto min-w-0">
+        {busy ? (
+          <p className="font-semibold text-ink">{t.uploading(busy)}</p>
+        ) : (
+          <>
+            <p className="font-semibold text-ink">{t.dropHere}</p>
+            <p className="text-sm text-muted">
+              {t.uploadLimits(ALLOWED_EXTENSIONS.map((e) => e.toUpperCase()).join(", "), MAX_UPLOAD_MB)}
+            </p>
+          </>
+        )}
+      </div>
+      {!busy && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+          className="h-10 rounded-sm bg-brand px-4 text-sm font-semibold text-brand-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {t.chooseFile}
+        </button>
       )}
       <input
         ref={inputRef}
@@ -70,7 +78,7 @@ export function UploadBox({ disabled, onUpload }: Props) {
         accept={ALLOWED_EXTENSIONS.map((e) => `.${e}`).join(",")}
         onChange={(e) => void handle(e.target.files)}
       />
-      {problem && <p role="alert" className="text-sm text-danger">{problem}</p>}
+      {problem && <p role="alert" className="w-full text-sm text-danger">{problem}</p>}
     </div>
   );
 }

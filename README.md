@@ -17,14 +17,16 @@ These are the same papers used in the retrieval evaluation. Pick `qasper` in the
 | In the paper 'Automatic Classification of Pathology Reports using TF-IDF Features': How many annotators participated? | **Refuses**: the paper does not say |
 | Who won the 2022 FIFA World Cup? | **Refuses**: outside the documents |
 
-Click a citation to see the exact passage the answer came from. Asking the same question twice returns the cached answer instantly (marked ⚡).
+Click a citation number (or its note in the margin) to see the exact passage the answer came from. Asking the same question twice returns the cached answer instantly (marked ⚡).
 The demo is rate-limited (10 questions per minute).
 
 ## Features
 
 - **Hybrid retrieval**: vector search (pgvector) + BM25 keyword search (pg_textsearch), merged with Reciprocal Rank Fusion
 - **Reranking** with Cohere Rerank, plus a minimum-score threshold so the bot abstains instead of guessing
-- **Answers with citations**: each claim links back to the source chunk
+- **Answers with citations**: each claim links back to the source chunk, shown as sidenotes in the margin; click a number to read the full passage
+- **Streaming answers** over Server-Sent Events (`POST /api/v1/chat/stream`); the final, citation-checked answer replaces the draft
+- **Bilingual UI** (Vietnamese / English) with light, dark and system themes
 - **Chat sessions** with follow-up question condensing (“what about the second one?” becomes a standalone query)
 - **Multi-tenant applications**: each app has its own document set; public or private, with viewer/editor roles
 - **Background ingestion**: a worker parses, chunks and embeds uploads with retries

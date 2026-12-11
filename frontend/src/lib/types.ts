@@ -86,6 +86,7 @@ export type ChatMessage = {
     abstained: boolean;
     standaloneQuestion?: string | null;
     cached?: boolean;               // Phase 12c
+    metadata?: ChatMetadata;        // chỉ có với câu trả lời vừa nhận (lịch sử từ DB không có)
 };
 
 // ---- Đăng nhập (Phase 12b) ----

@@ -1,3 +1,5 @@
+import { DICTS, type Lang } from "./i18n.ts";
+
 // Tách câu trả lời thành các đoạn chữ và các trích dẫn [Source n] để hiển thị số nguồn bấm được
 // Backend (Phase 7, clean_citations) đã chuẩn hóa mọi kiểu về đúng 1 dạng "[Source n]"
 // nên ở daya chỉ cần hiểu định dạng đó
@@ -24,8 +26,18 @@ export function splitAnswer(answer: string): AnswerPart[] {
 }
 
 // "CV.pdf · trang 2" hoặc "notes.md" (file không có số trang: txt, md, docx)
-export function sourceLabel(filename: string, page: number | null): string {
-  return page ===  null ? filename : `${filename} · trang ${page}`;
+export function sourceLabel(filename: string, page: number | null, lang: Lang = "vi"): string {
+  return page === null ? filename : `${filename} · ${DICTS[lang].page(page)}`;
+}
+
+// Bản nháp đang stream: LLM có thể viết "INSUFFICIENT_CONTEXT" (dấu hiệu từ chối) -> không hiện cho người đọc
+export function cleanDraft(text: string): string {
+  return text.replace(/INSUFFICIENT_CONTEXT/gi, "").replace(/[ \t]+$/g, "");
+}
+
+// Chép câu trả lời: "[Source 2]" -> "[2]"
+export function plainAnswer(answer: string): string {
+  return answer.replace(/\[Source (\d+)\]/g, "[$1]").replace(/\*\*(.+?)\*\*/g, "$1");
 }
 
 

@@ -2,14 +2,32 @@
 Route /api/v1/chat
 """
 
+import json
+import logging
+import queue
+import threading
 import uuid
+from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
 
-from app.api.deps import RateLimit, get_access, get_chat_service
+from app.api.deps import (
+    RateLimit, build_chat_service, get_access, get_chat_service, get_embedder, get_llm_provider,
+    get_reranker_provider,
+)
+from app.api.errors import UPSTREAM_ERRORS, UPSTREAM_MESSAGE, status_for
+from app.core.config import Settings, get_settings
+from app.core.exceptions import AppError
+from app.db.session import SessionLocal
+from app.rag.embeddings import EmbeddingProvider
+from app.rag.llm import LLMProvider
+from app.rag.reranking import Reranker
 from app.schemas.chat import ChatMetadata, ChatRequest, ChatResponse, SessionDetailOut, SessionSummaryOut
 from app.services.access import AccessControl
-from app.services.chat_service import ChatService
+from app.services.chat_service import ChatService, ChatTurn
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(prefix="/chat", tags=["chat"])
@@ -27,6 +45,10 @@ def chat(
     # Tiếp tục phiên của NGƯỜI KHÁC -> 404 như phiên không tồn tại.
     turn = service.chat(body.application_id, body.query, body.session_id, body.document_ids,
                         user_id=access.principal.user_id)
+    return _to_response(turn)
+
+
+def _to_response(turn: ChatTurn) -> ChatResponse:
     a = turn.answer   # Phase 12c: AnswerSnapshot (có thể lấy từ cache)
     return ChatResponse(
         session_id=turn.session_id,
@@ -44,6 +66,55 @@ def chat(
             cached=a.cached,
         ),
     )
+
+
+# Streaming (Server-Sent Events): cùng nghiệp vụ với POST /chat, nhưng gửi dần từng đoạn chữ.
+#   event: delta  data: {"text": "..."}         bản nháp LLM đang viết (chưa kiểm tra trích dẫn)
+#   event: done   data: <ChatResponse>           kết quả chính thức, thay hẳn bản nháp
+#   event: error  data: {"status": 503, "detail": "..."}
+# Quyền và rate limit kiểm tra TRƯỚC khi mở stream -> lỗi đó vẫn là HTTP 401/403/429 bình thường.
+# Việc RAG chạy trong 1 thread với DB session RIÊNG: session của request có thể đã đóng khi stream còn chạy.
+@router.post("/stream", dependencies=[Depends(RateLimit("chat"))])
+def chat_stream(
+    body: ChatRequest,
+    access: AccessControl = Depends(get_access),
+    settings: Settings = Depends(get_settings),
+    embedder: EmbeddingProvider = Depends(get_embedder),
+    reranker: Reranker = Depends(get_reranker_provider),
+    llm: LLMProvider = Depends(get_llm_provider),
+):
+    access.require_chat(body.application_id)
+    user_id = access.principal.user_id
+    events: queue.Queue = queue.Queue()
+
+    def work() -> None:
+        db = SessionLocal()
+        try:
+            service = build_chat_service(db, settings, embedder, reranker, llm)
+            turn = service.chat(body.application_id, body.query, body.session_id, body.document_ids,
+                                user_id=user_id, on_delta=lambda text: events.put(("delta", {"text": text})))
+            events.put(("done", _to_response(turn).model_dump(mode="json")))
+        except UPSTREAM_ERRORS as exc:
+            logger.warning("upstream error on chat stream: %s", exc)
+            events.put(("error", {"status": 503, "detail": UPSTREAM_MESSAGE}))
+        except AppError as exc:
+            events.put(("error", {"status": status_for(exc), "detail": str(exc)}))
+        except Exception:
+            logger.exception("unhandled error on chat stream")
+            events.put(("error", {"status": 500, "detail": "Internal server error"}))
+        finally:
+            db.close()
+            events.put(None)
+
+    def sse() -> Iterator[str]:
+        threading.Thread(target=work, daemon=True).start()
+        yield ": open\n\n"   # comment SSE: proxy/trình duyệt nhận header ngay, không chờ chữ đầu tiên
+        while (item := events.get()) is not None:
+            kind, data = item
+            yield f"event: {kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(sse(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
 # Liệt kê MỌI phiên chat = đọc được hội thoại của người khác -> chỉ editor của application / admin

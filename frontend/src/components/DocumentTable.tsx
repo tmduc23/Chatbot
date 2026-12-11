@@ -1,6 +1,10 @@
+"use client";
+
 import { formatDate } from "@/lib/upload";
 import type { DocumentItem } from "@/lib/types";
+import { Icon } from "./Icon";
 import { StatusBadge } from "./StatusBadge";
+import { useI18n } from "./I18nProvider";
 
 type Props = {
   documents: DocumentItem[];
@@ -8,37 +12,42 @@ type Props = {
 };
 
 export function DocumentTable({ documents, onDelete }: Props) {
+  const { t, lang } = useI18n();
   if (documents.length === 0) {
-    return <p className="rounded-xl border border-line p-4 text-sm text-muted">Chưa có tài liệu nào.</p>;
+    return <p className="border-y border-line py-6 text-center text-sm text-muted">{t.noDocuments}</p>;
   }
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-140 text-left text-sm">
-        <thead className="bg-surface-2 text-muted">
-          <tr>
-            <th className="px-4 py-3 font-semibold">Tên file</th>
-            <th className="px-4 py-3 font-semibold">Trạng thái</th>
-            <th className="px-4 py-3 font-semibold">Ngày nạp</th>
-            <th className="px-4 py-3"><span className="sr-only">Thao tác</span></th>
+        <thead>
+          <tr className="border-b border-line-strong text-xs text-muted">
+            <th className="py-2 pr-4 font-semibold">{t.colFile}</th>
+            <th className="py-2 pr-4 font-semibold">{t.colStatus}</th>
+            <th className="py-2 pr-4 font-semibold">{t.colDate}</th>
+            <th className="py-2"><span className="sr-only">{t.colActions}</span></th>
           </tr>
         </thead>
         <tbody>
           {documents.map((d) => (
-            <tr key={d.id} className="border-t border-line align-top">
-              <td className="px-4 py-3 font-medium">
-                {d.filename}
-                {d.error_message && <div className="mt-1 text-xs font-normal text-danger">{d.error_message}</div>}
+            <tr key={d.id} className="border-b border-line align-top">
+              <td className="py-3 pr-4">
+                <span className="flex items-start gap-2 font-medium text-ink">
+                  <Icon name="file" size={16} className="mt-0.5 shrink-0 text-muted" />
+                  <span className="break-all">{d.filename}</span>
+                </span>
+                {d.error_message && <div className="ml-6 mt-1 text-xs text-danger">{d.error_message}</div>}
               </td>
-              <td className="px-4 py-3"><StatusBadge status={d.status} /></td>
-              <td className="px-4 py-3 text-muted">{formatDate(d.created_at)}</td>
-              <td className="px-4 py-3 text-right">
+              <td className="py-3 pr-4"><StatusBadge status={d.status} /></td>
+              <td className="tabular py-3 pr-4 text-muted">{formatDate(d.created_at, lang)}</td>
+              <td className="py-2 text-right">
                 <button
                   type="button"
                   onClick={() => onDelete(d)}
-                  aria-label={`Xoá ${d.filename}`}
-                  className="h-9 rounded-lg border border-danger-line px-3 text-danger hover:bg-danger-bg"
+                  aria-label={t.deleteFile(d.filename)}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-muted hover:bg-danger-bg hover:text-danger"
                 >
-                  Xoá
+                  <Icon name="trash" size={15} />
+                  {t.delete}
                 </button>
               </td>
             </tr>

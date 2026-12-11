@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Chat với tài liệu",
+  "extensions": {
+    "colorMeta": {
+      "brand": { "role": "primary", "displayName": "Journal Blue", "canonical": "oklch(43.8% 0.137 260.1)", "tonalRamp": ["#000825", "#08234f", "#1d407a", "#335fa8", "#5481ce", "#7da6e8", "#accbfd", "#e6effe"] },
+      "brand-fg": { "role": "primary", "displayName": "On Brand White", "canonical": "#ffffff", "tonalRamp": ["#0b0b0b", "#252525", "#424242", "#616161", "#828282", "#a5a5a5", "#c9c9c9", "#eeeeee"] },
+      "brand-teal": { "role": "primary", "displayName": "Press Teal (accent swap)", "canonical": "oklch(47.7% 0.080 185.6)", "tonalRamp": ["#000f0d", "#012c28", "#0a4d47", "#236f67", "#489189", "#77b2aa", "#a5d4ce", "#d2f8f2"] },
+      "brand-violet": { "role": "primary", "displayName": "Press Violet (accent swap)", "canonical": "oklch(45.2% 0.150 292.7)", "tonalRamp": ["#0e0226", "#28184e", "#46327a", "#664ea8", "#8670ce", "#a797e8", "#cabffd", "#efecfe"] },
+      "brand-rose": { "role": "primary", "displayName": "Press Rose (accent swap)", "canonical": "oklch(47.6% 0.163 16.5)", "tonalRamp": ["#1e0004", "#4b0112", "#771929", "#a53142", "#cc5662", "#ea8289", "#feb2b5", "#ffe8e9"] },
+      "brand-amber": { "role": "primary", "displayName": "Press Amber (accent swap)", "canonical": "oklch(51.4% 0.114 62.8)", "tonalRamp": ["#150700", "#391d01", "#613603", "#8a5211", "#af7339", "#cd996a", "#ecbf99", "#ffead9"] },
+      "warn": { "role": "secondary", "displayName": "Refusal Rust", "canonical": "oklch(47.0% 0.143 37.3)", "tonalRamp": ["#1c0300", "#461001", "#71260e", "#9e3f23", "#c46245", "#e18b72", "#feb59f", "#ffe9e3"] },
+      "warn-bg": { "role": "secondary", "displayName": "Refusal Wash", "canonical": "#fdf3ee" },
+      "warn-line": { "role": "secondary", "displayName": "Refusal Rule", "canonical": "#e8b9a1" },
+      "danger": { "role": "tertiary", "displayName": "Error Red", "canonical": "oklch(46.1% 0.167 26.9)", "tonalRamp": ["#1f0001", "#4d0104", "#791917", "#a8312c", "#cf564d", "#ec8378", "#fdb4ab", "#fee9e6"] },
+      "danger-bg": { "role": "tertiary", "displayName": "Error Wash", "canonical": "#fcefef" },
+      "danger-line": { "role": "tertiary", "displayName": "Error Rule", "canonical": "#efb8b8" },
+      "ok": { "role": "tertiary", "displayName": "Cache Green", "canonical": "oklch(46.9% 0.103 154.1)", "tonalRamp": ["#000f05", "#012e16", "#164e2e", "#2d7148", "#509368", "#7cb48e", "#a8d6b6", "#d5f9df"] },
+      "ok-bg": { "role": "tertiary", "displayName": "Cache Wash", "canonical": "#edf7f0" },
+      "ok-line": { "role": "tertiary", "displayName": "Cache Rule", "canonical": "#a9d8ba" },
+      "bg": { "role": "neutral", "displayName": "Cool Paper", "canonical": "oklch(97.6% 0.002 247.8)", "tonalRamp": ["#0b0b0b", "#252525", "#414243", "#606162", "#818283", "#a4a5a6", "#c8c9ca", "#eeeeef"] },
+      "surface": { "role": "neutral", "displayName": "Page White", "canonical": "#ffffff", "tonalRamp": ["#0b0b0b", "#252525", "#424242", "#616161", "#828282", "#a5a5a5", "#c9c9c9", "#eeeeee"] },
+      "surface-2": { "role": "neutral", "displayName": "Rule Grey", "canonical": "oklch(95.4% 0.005 258.3)", "tonalRamp": ["#0b0b0c", "#242526", "#414244", "#606164", "#818285", "#a4a5a7", "#c8c9cb", "#edeef0"] },
+      "ink": { "role": "neutral", "displayName": "Press Ink", "canonical": "oklch(20.9% 0.010 268.2)", "tonalRamp": ["#0a0b0d", "#242528", "#404246", "#5f6167", "#808288", "#a3a5aa", "#c7c9ce", "#edeef2"] },
+      "muted": { "role": "neutral", "displayName": "Pencil Grey", "canonical": "oklch(49.1% 0.021 261.3)", "tonalRamp": ["#090b10", "#21252c", "#3d424b", "#5b626d", "#7c838e", "#9fa5b0", "#c4c9d2", "#ebeff6"] },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(91.2% 0.006 255.5)", "tonalRamp": ["#0a0b0c", "#242527", "#404245", "#5f6165", "#808286", "#a3a5a8", "#c7c9cc", "#edeef0"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "oklch(83.4% 0.011 256.7)", "tonalRamp": ["#0a0b0d", "#232529", "#3f4247", "#5d6267", "#7e8389", "#a2a5ab", "#c6c9ce", "#eceff2"] },
+      "dark-bg": { "role": "neutral", "displayName": "Charcoal Paper (dark ground)", "canonical": "oklch(19.0% 0.009 255.6)", "tonalRamp": ["#0a0b0d", "#232528", "#3f4246", "#5e6166", "#7f8388", "#a2a5aa", "#c7c9cd", "#eceff2"] },
+      "dark-surface": { "role": "neutral", "displayName": "Charcoal Sheet", "canonical": "#171b21" },
+      "dark-surface-2": { "role": "neutral", "displayName": "Charcoal Hover", "canonical": "#1f242c" },
+      "dark-ink": { "role": "neutral", "displayName": "Night Ink", "canonical": "#e4e7ec" },
+      "dark-muted": { "role": "neutral", "displayName": "Night Pencil", "canonical": "#9aa3b0" },
+      "dark-line": { "role": "neutral", "displayName": "Night Hairline", "canonical": "#2a3039" },
+      "dark-line-strong": { "role": "neutral", "displayName": "Night Strong Hairline", "canonical": "#3a424e" },
+      "dark-brand": { "role": "primary", "displayName": "Night Blue", "canonical": "oklch(77.0% 0.116 264.4)", "tonalRamp": ["#020823", "#122349", "#294072", "#425f9e", "#6281c3", "#88a4df", "#b1c9fa", "#e7effe"] },
+      "dark-brand-fg": { "role": "primary", "displayName": "On Night Blue", "canonical": "#0d1015" },
+      "dark-warn": { "role": "secondary", "displayName": "Night Rust", "canonical": "#f0a37c" },
+      "dark-danger": { "role": "tertiary", "displayName": "Night Error", "canonical": "#f3a5a5" },
+      "dark-ok": { "role": "tertiary", "displayName": "Night Cache Green", "canonical": "#8fdcab" }
+    },
+    "derivedColors": [
+      { "name": "brand-soft", "value": "color-mix(in oklab, var(--brand) 12%, var(--surface))", "purpose": "Citation hover wash and note-flash." },
+      { "name": "sidebar", "value": "color-mix(in oklab, var(--brand) 5%, var(--bg))", "purpose": "Sidebar ground with a trace of the accent." },
+      { "name": "selection", "value": "color-mix(in oklab, var(--brand) 28%, transparent)", "purpose": "Text selection highlight." }
+    ],
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Application name in the empty state (1.875rem mobile, 2.25rem from sm)." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "Product name at the top of the sidebar." },
+      "headline": { "displayName": "Question Heading", "purpose": "The user's question, under a strong hairline rule." },
+      "answer": { "displayName": "Answer", "purpose": "Answer and refusal prose, sample questions; 680px max measure." },
+      "note": { "displayName": "Sidenote", "purpose": "Margin excerpts; 3-line clamp closed, scrolls at 320px open." },
+      "body": { "displayName": "Body", "purpose": "Composer text, descriptions, loading states." },
+      "title": { "displayName": "Title", "purpose": "Button labels and list headings." },
+      "meta": { "displayName": "Meta", "purpose": "Pipeline line, rewritten question, copy action; tabular figures." },
+      "label": { "displayName": "Label", "purpose": "Field labels, popover section labels, file and page lines." },
+      "citation": { "displayName": "Citation", "purpose": "Superscript note markers set tight against the preceding word." }
+    },
+    "shadows": [
+      { "name": "popover", "value": "0 12px 32px -8px rgb(0 0 0 / 0.25)", "purpose": "Theme and login popovers only; nothing on the page casts a shadow." },
+      { "name": "active-row-hairline", "value": "inset 0 0 0 1px var(--line)", "purpose": "Active history row outline: a border, not elevation." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Note flash and search sweep." },
+      { "name": "theme-fade", "value": "background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease", "purpose": "Smooth theme and accent changes on shell elements." },
+      { "name": "drawer-slide", "value": "transform 200ms", "purpose": "Mobile sidebar slide-in." },
+      { "name": "note-flash", "value": "1.2s ease-out-expo, brand-soft to transparent", "purpose": "Confirms which note a citation opened." },
+      { "name": "rule-scan", "value": "1.4s ease-out-expo infinite", "purpose": "Brand sweep along a hairline while retrieving." },
+      { "name": "caret-blink", "value": "1s steps(1) infinite", "purpose": "Block caret at the end of a streaming draft." },
+      { "name": "reduced-motion", "value": "transition: none; animation: none", "purpose": "All motion off under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (Send)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single primary action: sends the question.",
+      "html": "<button class=\"ds-btn-primary\">Send <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 19V5M6 11l6-6 6 6\"/></svg></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: none; border-radius: 2px; background: var(--brand, #1f4e9c); color: var(--brand-fg, #fff); font: 600 0.875rem/1 'Source Sans 3', system-ui, sans-serif; cursor: pointer; transition: opacity 0.15s; } .ds-btn-primary:hover { opacity: 0.9; } .ds-btn-primary:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }"
+    },
+    {
+      "name": "Outline Button (New chat)",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action in the sidebar; inverts to brand fill on hover.",
+      "html": "<button class=\"ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg> New chat</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 20px; border: 1px solid var(--brand, #1f4e9c); border-radius: 2px; background: transparent; color: var(--brand, #1f4e9c); font: 600 0.875rem/1 'Source Sans 3', system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-btn-outline:hover { background: var(--brand, #1f4e9c); color: var(--brand-fg, #fff); } .ds-btn-outline:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Square hairline frame pinned under the thread; border turns brand on focus.",
+      "html": "<form class=\"ds-composer\"><textarea rows=\"1\" placeholder=\"Ask about QASPER papers…\"></textarea><button type=\"button\" class=\"ds-composer-send\">Send</button></form>",
+      "css": ".ds-composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid var(--line-strong, #c4c9d0); background: var(--surface, #fff); transition: border-color 0.2s; max-width: 680px; } .ds-composer:focus-within { border-color: var(--brand, #1f4e9c); } .ds-composer textarea { flex: 1; min-height: 40px; resize: none; border: none; background: transparent; padding: 8px; font: 400 1rem/1.5rem 'Source Sans 3', system-ui, sans-serif; color: var(--text, #16181d); caret-color: var(--brand, #1f4e9c); } .ds-composer textarea:focus { outline: none; } .ds-composer textarea::placeholder { color: var(--muted, #5a616d); } .ds-composer-send { height: 40px; padding: 0 16px; border: none; border-radius: 2px; background: var(--brand, #1f4e9c); color: var(--brand-fg, #fff); font: 600 0.875rem/1 'Source Sans 3', system-ui, sans-serif; cursor: pointer; } .ds-composer-send:hover { opacity: 0.9; }"
+    },
+    {
+      "name": "Application Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Labelled native select with custom chevron.",
+      "html": "<label class=\"ds-select\"><span>Document set</span><span class=\"ds-select-wrap\"><select><option>QASPER papers</option><option>CV</option></select><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9l6 6 6-6\"/></svg></span></label>",
+      "css": ".ds-select { display: flex; flex-direction: column; gap: 4px; width: 216px; font: 600 0.75rem/1.33 'Source Sans 3', system-ui, sans-serif; color: var(--muted, #5a616d); } .ds-select-wrap { position: relative; } .ds-select select { appearance: none; width: 100%; height: 40px; padding: 0 36px 0 12px; border: 1px solid var(--line-strong, #c4c9d0); border-radius: 2px; background: var(--surface, #fff); color: var(--text, #16181d); font: 500 0.875rem 'Source Sans 3', system-ui, sans-serif; } .ds-select select:hover, .ds-select select:focus { border-color: var(--brand, #1f4e9c); outline: none; } .ds-select svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted, #5a616d); }"
+    },
+    {
+      "name": "Sidebar History",
+      "kind": "nav",
+      "refersTo": "history-item-active",
+      "description": "Session list under a ruled label; active row is a page-white sheet with an inset hairline.",
+      "html": "<nav class=\"ds-history\"><p class=\"ds-history-label\">History</p><a class=\"ds-history-item is-active\" href=\"#\"><span>Which datasets does BERT-QA evaluate on?</span><small>2 min ago</small></a><a class=\"ds-history-item\" href=\"#\"><span>What is the inter-annotator agreement?</span><small>Yesterday</small></a></nav>",
+      "css": ".ds-history { width: 256px; padding: 0 12px; background: color-mix(in oklab, var(--brand, #1f4e9c) 5%, var(--bg, #f6f7f8)); font-family: 'Source Sans 3', system-ui, sans-serif; } .ds-history-label { margin: 0 8px 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line, #dfe2e6); font-size: 0.75rem; font-weight: 600; color: var(--muted, #5a616d); } .ds-history-item { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 2px; color: var(--text, #16181d); text-decoration: none; font-size: 0.875rem; line-height: 1.375; transition: background-color 0.15s; } .ds-history-item small { font-size: 0.75rem; color: var(--muted, #5a616d); font-variant-numeric: tabular-nums; } .ds-history-item:hover { background: var(--surface-2, #eef0f3); } .ds-history-item:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; } .ds-history-item.is-active { background: var(--surface, #fff); box-shadow: inset 0 0 0 1px var(--line, #dfe2e6); font-weight: 600; }"
+    },
+    {
+      "name": "Language Switch",
+      "kind": "chip",
+      "refersTo": "segmented",
+      "description": "Segmented VI/EN control: strong-hairline frame, filled selected segment.",
+      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"is-on\">vi</button><button>en</button></div>",
+      "css": ".ds-seg { display: inline-flex; height: 36px; padding: 2px; border: 1px solid var(--line-strong, #c4c9d0); border-radius: 2px; } .ds-seg button { width: 36px; border: none; border-radius: 1px; background: transparent; color: var(--muted, #5a616d); font: 700 0.75rem 'Source Sans 3', system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.025em; cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-seg button:hover { color: var(--text, #16181d); } .ds-seg button:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; } .ds-seg button.is-on { background: var(--text, #16181d); color: var(--bg, #f6f7f8); }"
+    },
+    {
+      "name": "Annotated Answer (citation + sidenote)",
+      "kind": "custom",
+      "refersTo": "sidenote",
+      "description": "Signature: serif answer with tight superscript markers linked to numbered margin notes.",
+      "html": "<article class=\"ds-annotated\"><p class=\"ds-answer\">The model is evaluated on SQuAD and NewsQA<sup><button class=\"ds-cite is-active\">1</button></sup>, with gains largest on longer contexts<sup><button class=\"ds-cite\">2</button></sup>.</p><ol class=\"ds-notes\"><li class=\"ds-note is-active\"><button><b>1</b><span><span class=\"ds-note-text\">We evaluate on two extractive QA benchmarks, SQuAD v1.1 and NewsQA, reporting exact match and F1.</span><small>paper-0412.pdf · p. 5</small></span></button></li><li class=\"ds-note\"><button><b>2</b><span><span class=\"ds-note-text\">Improvements grow with passage length, peaking above 400 tokens.</span><small>paper-0412.pdf · p. 7</small></span></button></li></ol></article>",
+      "css": ".ds-annotated { display: grid; grid-template-columns: minmax(0, 680px) 280px; column-gap: 40px; } .ds-answer { margin: 0; font: 400 1.0625rem/1.75 'Source Serif 4', Georgia, serif; color: var(--text, #16181d); } .ds-answer sup { line-height: 0; } .ds-cite { margin: 0 -2px; padding: 1px 2px; border: none; border-radius: 2px; background: transparent; color: var(--brand, #1f4e9c); font: 600 0.72em 'Source Sans 3', system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-cite:hover { background: color-mix(in oklab, var(--brand, #1f4e9c) 12%, var(--surface, #fff)); } .ds-cite:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; } .ds-cite.is-active { background: var(--brand, #1f4e9c); color: var(--brand-fg, #fff); } .ds-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; } .ds-note { border-top: 1px solid var(--line, #dfe2e6); padding-top: 8px; transition: border-color 0.15s; } .ds-note button { display: flex; gap: 10px; width: 100%; padding: 0; border: none; background: none; text-align: left; cursor: pointer; } .ds-note b { width: 16px; flex-shrink: 0; font: 700 0.875rem 'Source Sans 3', system-ui, sans-serif; color: var(--muted, #5a616d); font-variant-numeric: tabular-nums; } .ds-note-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font: 400 0.9375rem/1.5 'Source Serif 4', Georgia, serif; color: var(--text, #16181d); } .ds-note small { display: block; margin-top: 6px; font: 400 0.75rem 'Source Sans 3', system-ui, sans-serif; color: var(--muted, #5a616d); } .ds-note:hover, .ds-note.is-active { border-top-color: var(--brand, #1f4e9c); } .ds-note:hover b, .ds-note.is-active b { color: var(--brand, #1f4e9c); } .ds-note button:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; }"
+    },
+    {
+      "name": "Refusal Block",
+      "kind": "card",
+      "refersTo": "refusal",
+      "description": "Abstention as a labelled, correct outcome in Refusal Rust.",
+      "html": "<div class=\"ds-refusal\"><p class=\"ds-refusal-label\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7.5 12h9\"/></svg> Not found in the documents</p><p class=\"ds-refusal-body\">None of the indexed papers discuss the 2026 World Cup, so I can't answer from them.</p></div>",
+      "css": ".ds-refusal { max-width: 680px; padding: 12px 16px; border: 1px solid var(--warn-line, #e8b9a1); background: var(--warn-bg, #fdf3ee); } .ds-refusal-label { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font: 600 0.875rem 'Source Sans 3', system-ui, sans-serif; color: var(--warn-text, #9a3412); } .ds-refusal-body { margin: 0; font: 400 1.0625rem/1.625 'Source Serif 4', Georgia, serif; color: var(--text, #16181d); }"
+    },
+    {
+      "name": "Sample Question List",
+      "kind": "custom",
+      "refersTo": "sample-questions",
+      "description": "Empty-state ruled list of serif questions; a rust tag marks the ones that should refuse.",
+      "html": "<div class=\"ds-samples\"><p class=\"ds-samples-head\">Try asking</p><ul><li><button><span>Which baselines does the QASPER paper compare against?</span><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></li><li><button><span>Who won the 2026 World Cup?</span><em>Should refuse</em><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg></button></li></ul></div>",
+      "css": ".ds-samples { max-width: 680px; } .ds-samples-head { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line-strong, #c4c9d0); font: 600 0.875rem 'Source Sans 3', system-ui, sans-serif; color: var(--text, #16181d); } .ds-samples ul { list-style: none; margin: 0; padding: 0; } .ds-samples li { border-bottom: 1px solid var(--line, #dfe2e6); } .ds-samples button { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 0; border: none; background: none; text-align: left; cursor: pointer; } .ds-samples button span { flex: 1; font: 400 1.0625rem/1.375 'Source Serif 4', Georgia, serif; color: var(--text, #16181d); transition: color 0.15s; } .ds-samples em { font: normal 600 0.75rem 'Source Sans 3', system-ui, sans-serif; color: var(--warn-text, #9a3412); border: 1px solid var(--warn-line, #e8b9a1); padding: 1px 6px; } .ds-samples svg { color: var(--muted, #5a616d); transition: transform 0.15s, color 0.15s; } .ds-samples button:hover span, .ds-samples button:hover svg { color: var(--brand, #1f4e9c); } .ds-samples button:hover svg { transform: translateX(2px); } .ds-samples button:focus-visible { outline: 2px solid var(--brand, #1f4e9c); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Annotated Page",
+    "overview": "Every answer is laid out like a page from a research paper. The answer is set in serif at a book measure. Its evidence sits in the right margin as numbered sidenotes, the way a scholar annotates a printed paper. The interface around that page stays quiet: cool white paper, near-black ink, hairline rules, square corners. Only one colour does any work. Journal blue marks citations, the note you are looking at, and the one primary action. Rust appears only when the system declines to answer, so a refusal reads as a labelled, correct outcome and not as an error.\n\nDensity is set for reading, not for a dashboard. Questions are short sans headings separated by a rule. Answers have generous leading (1.75). Pipeline facts (retrieved, reranked, cited, seconds) appear as one line of small tabular figures under each answer. The machinery is shown honestly but never decorated.\n\nThe world refuses the chat-bubble column with source pills stacked underneath. Sources are never chips. They are notes that you read in place, and each one opens into the full passage the model read.",
+    "keyCharacteristics": [
+      "Serif answer column (680px measure) beside a 280px sidenote margin on xl screens. Below xl, the notes fold under the answer like footnotes.",
+      "One accent (journal blue, user-swappable). Rust is kept for refusals.",
+      "Hairline rules divide content. Panels are not used.",
+      "Square corners (2px). No shadows except on popovers.",
+      "Tabular figures for every number: metrics, timestamps, citation numbers.",
+      "Light and dark themes, and five accent options, all switched by CSS variables alone."
+    ],
+    "rules": [
+      { "name": "The One Ink Rule", "body": "Journal blue is the only chromatic colour at rest. If something is blue, it must be a citation, an active state or the primary action.", "section": "colors" },
+      { "name": "The Rust Means No Rule", "body": "Refusal Rust is reserved for abstention. Errors use red, and a refusal must never be styled as an error.", "section": "colors" },
+      { "name": "The Variable-Only Theme Rule", "body": "Components use role tokens only (`bg-surface`, `text-muted`, `border-line`, `text-brand`). Light/dark and accent changes happen by swapping variables. Hard-coded hex values in components are not allowed.", "section": "colors" },
+      { "name": "The Read-Serif, Operate-Sans Rule", "body": "If the user reads it as content, set it in serif. If they click it or scan it as chrome, set it in sans.", "section": "typography" },
+      { "name": "The Tabular Figures Rule", "body": "Every number (counts, seconds, timestamps, citation numbers, character limits) uses `font-variant-numeric: tabular-nums`.", "section": "typography" },
+      { "name": "The No-Shouting Rule", "body": "Labels are sentence case and semibold. Uppercase with letter-spacing appears only on the two-letter language codes (VI / EN).", "section": "typography" },
+      { "name": "The Measure Rule", "body": "Prose never runs wider than 680px. The extra width on large screens goes to the margin, not to the line length.", "section": "layout" },
+      { "name": "The Flat Page Rule", "body": "Nothing that belongs to the page casts a shadow. Only things that float over the page (popovers) may.", "section": "elevation" },
+      { "name": "The Rule, Not Card Rule", "body": "Group content with a hairline rule above it. Never put it in a boxed, rounded card.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do set answers in Source Serif 4 at 1.0625rem / 1.75, and never let the column exceed 680px.",
+      "Do put sources in the margin as numbered sidenotes on xl screens, and fold them beneath the answer below xl.",
+      "Do separate content with hairline rules (`line`, or `line-strong` for structural rules) and keep corners at 2px.",
+      "Do reserve journal blue for citations, active states and the single primary action.",
+      "Do render refusals in Refusal Rust with a label, as a correct outcome.",
+      "Do use tabular figures for every number.",
+      "Do use role tokens so that light, dark and all five accents keep working.",
+      "Do draw icons as inline 24px SVG with a 1.75px stroke, from the shared Icon set."
+    ],
+    "donts": [
+      "Don't render sources as pills or chips under a chat bubble.",
+      "Don't wrap answers or questions in bubbles, cards or rounded containers.",
+      "Don't add shadows to anything that sits on the page. Shadows are for popovers only.",
+      "Don't use rust for errors or red for refusals.",
+      "Don't introduce a second chromatic accent beside the brand colour.",
+      "Don't use emoji or unicode glyphs as icons.",
+      "Don't use uppercase letter-spaced labels or eyebrows above headings."
+    ]
+  }
+}

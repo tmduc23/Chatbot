@@ -9,11 +9,11 @@ export const THEME_PREFS: { value: ThemePref; label: string }[] = [
 
 // swatch: màu hiển thị trên nút chọn (giống --brand ở chế độ sáng trong globals.css)
 export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
-  { value: "blue", label: "Xanh dương", swatch: "#2563eb" },
-  { value: "teal", label: "Xanh ngọc", swatch: "#0f766e" },
-  { value: "violet", label: "Tím", swatch: "#6d28d9" },
-  { value: "rose", label: "Hồng", swatch: "#be123c" },
-  { value: "amber", label: "Cam", swatch: "#b45309" },
+  { value: "blue", label: "Xanh tạp chí", swatch: "#1f4e9c" },
+  { value: "teal", label: "Xanh ngọc", swatch: "#0f6b63" },
+  { value: "violet", label: "Tím", swatch: "#5b3fa0" },
+  { value: "rose", label: "Đỏ son", swatch: "#a4243b" },
+  { value: "amber", label: "Nâu hổ phách", swatch: "#94560a" },
 ];
 
 export const THEME_KEY = "rag.theme";
@@ -38,4 +38,5 @@ export const THEME_INIT_SCRIPT = `(function(){try{
 var t=localStorage.getItem("${THEME_KEY}"),a=localStorage.getItem("${ACCENT_KEY}");
 var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
 var r=document.documentElement;r.dataset.theme=d?"dark":"light";
-if(a)r.dataset.accent=a;}catch(e){}})();`;
+if(a)r.dataset.accent=a;
+var l=localStorage.getItem("rag.lang");if(l==="vi"||l==="en")r.lang=l;}catch(e){}})();`;

@@ -9,27 +9,32 @@ import { AppHeader } from "@/components/AppHeader";
 import { ApplicationSelect } from "@/components/ApplicationSelect";
 import { CreateApplicationForm } from "@/components/CreateApplicationForm";
 import { DocumentTable } from "@/components/DocumentTable";
+import { Icon } from "@/components/Icon";
 import { LoginBox } from "@/components/LoginBox";
 import { MessageBubble } from "@/components/MessageBubble";
 import { SessionList } from "@/components/SessionList";
 import { UploadBox } from "@/components/UploadBox";
+import { useI18n } from "@/components/I18nProvider";
 import { api, friendlyError } from "@/lib/api";
 import { credentialsStore } from "@/lib/storage";
 import { isProcessing, uploadNotice } from "@/lib/upload";
 import type { Application, Credentials, DocumentItem, SessionDetail, SessionSummary } from "@/lib/types";
 
+type Notice = { kind: "ok"; text: string } | { kind: "error"; error: unknown } | { kind: "upload"; doc: DocumentItem };
+
 export default function AdminPage() {
+  const { t, lang } = useI18n();
   const [credentials, setCredentials] = useState<Credentials | null>(null);   // Phase 12b: token hoặc API key
   const [applications, setApplications] = useState<Application[]>([]);
   const [appId, setAppId] = useState("");
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [openSession, setOpenSession] = useState<SessionDetail | null>(null);
-  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);   // giữ dữ liệu gốc -> đổi ngôn ngữ thì câu đổi theo
 
   const showError = (err: unknown) => {
     console.error(err);
-    setNotice({ kind: "error", text: friendlyError(err) });
+    setNotice({ kind: "error", error: err });
   };
 
   const loadApplications = useCallback(async (selectId?: string) => {
@@ -94,7 +99,7 @@ export default function AdminPage() {
     try {
       if (!credentials) return;
       const doc = await api.uploadDocument(credentials, appId, file);
-      setNotice(uploadNotice(doc));
+      setNotice({ kind: "upload", doc });
     } catch (err) {
       showError(err);
     }
@@ -102,11 +107,11 @@ export default function AdminPage() {
   }
 
   async function remove(doc: DocumentItem) {
-    if (!window.confirm(`Xoá “${doc.filename}” và toàn bộ chunk của nó?`)) return;
+    if (!window.confirm(t.confirmDelete(doc.filename))) return;
     try {
       if (!credentials) return;
       await api.deleteDocument(credentials, appId, doc.id);
-      setNotice({ kind: "ok", text: `Đã xoá “${doc.filename}”.` });
+      setNotice({ kind: "ok", text: t.deleted(doc.filename) });
     } catch (err) {
       showError(err);
     }
@@ -117,7 +122,7 @@ export default function AdminPage() {
     try {
       if (!credentials) return false;
       const created = await api.createApplication(credentials, body);
-      setNotice({ kind: "ok", text: `Đã tạo application “${created.id}”.` });
+      setNotice({ kind: "ok", text: t.created(created.id) });
       await loadApplications(created.id);
       return true;
     } catch (err) {
@@ -134,35 +139,39 @@ export default function AdminPage() {
     }
   }
 
+  const shown = notice === null ? null
+    : notice.kind === "error" ? { kind: "error" as const, text: friendlyError(notice.error, lang) }
+    : notice.kind === "upload" ? uploadNotice(notice.doc, lang)
+    : notice;
+
   return (
     <div className="min-h-screen">
-      <AppHeader title="Quản trị tài liệu" active="admin">
+      <AppHeader active="admin">
         <LoginBox credentials={credentials} onChange={changeCredentials} />
       </AppHeader>
 
-      <div className="mx-auto flex max-w-6xl flex-wrap items-start gap-6 p-4 sm:p-6">
-        <main className="flex min-w-0 flex-[999_1_600px] flex-col gap-5 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="mr-auto text-xl font-bold">Tài liệu</h2>
+      <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <main className="flex min-w-0 flex-col gap-6">
+          <div className="flex flex-wrap items-end gap-3 border-b border-line-strong pb-4">
+            <h1 className="mr-auto font-serif text-3xl font-semibold leading-tight text-ink">{t.documents}</h1>
             <div className="w-full sm:w-64"><ApplicationSelect applications={applications} value={appId} onChange={setAppId} /></div>
             <button type="button" onClick={() => void refresh()}
-              className="h-10 self-end rounded-lg border border-line px-3 text-sm hover:border-brand">
-              Tải lại
+              className="flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:border-brand">
+              <Icon name="refresh" size={16} />
+              {t.reload}
             </button>
           </div>
 
           {!credentials && (
-            <p className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
-              Đăng nhập bằng tài khoản editor/superadmin (hoặc dán Admin API key) để quản lý tài liệu.
-            </p>
+            <p className="border border-line bg-surface px-4 py-3 text-sm text-muted">{t.adminNeedsLogin}</p>
           )}
 
-          {notice && (
-            <div role={notice.kind === "error" ? "alert" : "status"}
-              className={`rounded-xl border px-4 py-3 text-sm ${
-                notice.kind === "ok" ? "border-ok-line bg-ok-bg text-ok" : "border-danger-line bg-danger-bg text-danger"
+          {shown && (
+            <div role={shown.kind === "error" ? "alert" : "status"}
+              className={`border px-4 py-3 text-sm ${
+                shown.kind === "ok" ? "border-ok-line bg-ok-bg text-ok" : "border-danger-line bg-danger-bg text-danger"
               }`}>
-              {notice.text}
+              {shown.text}
             </div>
           )}
 
@@ -171,13 +180,13 @@ export default function AdminPage() {
           <CreateApplicationForm onCreate={create} />
         </main>
 
-        <aside className="flex flex-[1_1_300px] flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
-          <h2 className="text-lg font-bold">Phiên chat gần đây</h2>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <h2 className="border-b border-line-strong pb-3 font-serif text-xl font-semibold text-ink">{t.recentSessions}</h2>
           <SessionList sessions={sessions} selectedId={openSession?.id ?? null} onSelect={(id) => void selectSession(id)} />
           {openSession && (
-            <div className="mt-2 flex flex-col gap-3 border-t border-line pt-4">
+            <div className="mt-2 flex flex-col gap-5 border-t border-line pt-4">
               {openSession.messages.map((m) => (
-                <MessageBubble key={m.id} message={{
+                <MessageBubble key={m.id} compact message={{
                   id: m.id, role: m.role, content: m.content, sources: m.sources, abstained: m.abstain_reason !== null,
                 }} />
               ))}

@@ -8,6 +8,7 @@ RAGService chỉ biết LLLMProvider.generate(), không biết bên đưới là
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 
 
@@ -23,3 +24,15 @@ class LLMProvider(ABC):
     @abstractmethod
     def generate(self, prompt: str, system_instruction: str | None = None) -> LLMResponse:
         """prompt: nội dung (context + câu hỏi). system_instruction: luật chơi cho model."""
+
+    def stream(self, prompt: str, system_instruction: str | None = None,
+               on_delta: Callable[[str], None] | None = None) -> LLMResponse:
+        """Như generate(), nhưng gọi on_delta(đoạn chữ) mỗi khi model viết thêm (streaming).
+
+        Mặc định: chưa hỗ trợ streaming -> chờ cả câu rồi gửi 1 lần. Provider nào stream được thì ghi đè.
+        Kết quả trả về vẫn là toàn bộ câu trả lời: RAGService kiểm tra trích dẫn trên bản đầy đủ này.
+        """
+        response = self.generate(prompt, system_instruction)
+        if on_delta is not None:
+            on_delta(response.text)
+        return response

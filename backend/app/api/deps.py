@@ -104,6 +104,16 @@ def get_chat_service(
     return ChatService(db, rag, condenser, history_turns=settings.chat_history_turns, cache=cache)
 
 
+def build_chat_service(db: Session, settings: Settings, embedder: EmbeddingProvider,
+                       reranker: Reranker, llm: LLMProvider) -> ChatService:
+    """Giống get_chat_service nhưng tự lắp từ 1 DB session cho trước.
+    Dùng cho /chat/stream: việc chạy trong thread riêng, với session riêng, sống lâu hơn request."""
+    rag = build_rag_service(db, settings, embedder, reranker, llm)
+    condenser = QuestionCondenser(llm) if settings.chat_condense_question else None
+    cache = AnswerCache(db, settings) if settings.answer_cache_enabled else None
+    return ChatService(db, rag, condenser, history_turns=settings.chat_history_turns, cache=cache)
+
+
 # ---- Đăng nhập + phân quyền (Phase 12b) ----
 # Thay cho require_admin của Phase 9: quy tắc "ai được làm gì" nằm ở app/services/access.py
 

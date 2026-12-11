@@ -1,4 +1,8 @@
+"use client";
+
 import type { Application } from "@/lib/types";
+import { Icon } from "./Icon";
+import { useI18n } from "./I18nProvider";
 
 type Props = {
   applications: Application[];
@@ -7,22 +11,26 @@ type Props = {
 };
 
 export function ApplicationSelect({ applications, value, onChange }: Props) {
+  const { t } = useI18n();
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted">
-      Application
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={applications.length === 0}
-        className="h-10 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-sm text-ink focus:border-brand focus:outline-none"
-      >
-        {applications.length === 0 && <option value="">(chưa có)</option>}
-        {applications.map((a) => (
-          <option key={a.id} value={a.id}>
-            {a.name} ({a.id})
-          </option>
-        ))}
-      </select>
+    <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-muted">
+      {t.application}
+      <span className="relative">
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={applications.length === 0}
+          className="h-10 w-full min-w-0 appearance-none rounded-sm border border-line-strong bg-surface pl-3 pr-9 text-sm font-medium text-ink hover:border-brand focus:border-brand focus:outline-none"
+        >
+          {applications.length === 0 && <option value="">{t.noApplications}</option>}
+          {applications.map((a) => (
+            <option key={a.id} value={a.id} title={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevron" size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
+      </span>
     </label>
   );
 }
