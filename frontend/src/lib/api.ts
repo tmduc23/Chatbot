@@ -88,7 +88,11 @@ function describeVi(err: ApiError): string {
   switch (err.status) {
     case 0: return "Không kết nối được backend. Kiểm tra `docker compose ps` xem backend có đang chạy không.";
     // Phase 12b: 401 = "bạn là ai?" (chưa đăng nhập / token hết hạn / sai key), 403 = "không đủ quyền"
-    case 401: return "Cần đăng nhập (hoặc phiên đăng nhập đã hết hạn, hoặc sai Admin API key).";
+    case 401:
+      if (/invalid email or password/i.test(err.detail)) {
+        return "Sai email hoặc mật khẩu. Chưa có tài khoản? Bấm “Chưa có tài khoản? Tạo mới”.";
+      }
+      return "Cần đăng nhập (hoặc phiên đăng nhập đã hết hạn, hoặc sai Admin API key).";
     case 403:
       if (/registration limit/i.test(err.detail)) return "Hôm nay đã đủ số tài khoản mới. Bạn quay lại vào ngày mai nhé.";
       if (/registration/i.test(err.detail)) return "Hiện chưa mở đăng ký tài khoản mới.";
@@ -116,7 +120,11 @@ function describeVi(err: ApiError): string {
 function describeEn(err: ApiError): string {
   switch (err.status) {
     case 0: return "Can't reach the backend. Check that it is running (`docker compose ps`).";
-    case 401: return "Please log in (your session may have expired, or the admin API key is wrong).";
+    case 401:
+      if (/invalid email or password/i.test(err.detail)) {
+        return "Wrong email or password. No account yet? Choose “No account yet? Create one”.";
+      }
+      return "Please log in (your session may have expired, or the admin API key is wrong).";
     case 403:
       if (/registration limit/i.test(err.detail)) return "Today's sign-up limit has been reached. Please come back tomorrow.";
       if (/registration/i.test(err.detail)) return "Sign-up is not open right now.";
