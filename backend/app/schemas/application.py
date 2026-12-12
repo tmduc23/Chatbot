@@ -21,6 +21,11 @@ class ApplicationCreate(BaseModel):
     is_public: bool = False   # Phase 12b: true = khách không đăng nhập cũng chat được
 
 
+class ApplicationUpdate(BaseModel):
+    """PATCH: chỉ gửi trường muốn đổi. Người tự đăng ký đặt tên bộ của mình lúc tải tài liệu đầu tiên."""
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+
 
 class ApplicationOut(BaseModel):
     # from_attributes: cho phép tạo schema thẳng từ object SQLAlchemy (ApplicationOut.model_validate(app))

@@ -1,7 +1,7 @@
 // Chạy: npm test   (Node có sẵn trình chạy test: node --test, không cần cài thêm thư viện)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanExcerpt, sourceLabel, splitAnswer } from "./citations.ts";
+import { claimParts, cleanExcerpt, sourceLabel, splitAnswer } from "./citations.ts";
 
 
 test("câu không có trích dẫn -> 1 đoạn chữ", () => {
@@ -58,4 +58,23 @@ test("đoạn trích: nhiều dòng trống -> 1 dòng trống", () => {
 test("đoạn trích: tin nhắn cũ không có text -> chuỗi rỗng", () => {
   assert.equal(cleanExcerpt(null), "");
   assert.equal(cleanExcerpt(undefined), "");
+});
+test("claimParts: câu được trích bắt đầu sau dấu hết câu gần nhất, gom cụm số liền nhau", () => {
+  assert.deepEqual(claimParts("A là X. B dùng Docker [Source 1][Source 2]. Hết."), [
+    { kind: "text", text: "A là X. " },
+    { kind: "claim", text: "B dùng Docker", numbers: [1, 2] },
+    { kind: "cite", number: 1 },
+    { kind: "cite", number: 2 },
+    { kind: "text", text: ". Hết." },
+  ]);
+});
+
+test("claimParts: câu đầu tiên và câu nối sau dấu chấm của trích dẫn trước", () => {
+  assert.deepEqual(claimParts("Có 14 người [Source 1]. Dùng GMB [Source 2]"), [
+    { kind: "claim", text: "Có 14 người", numbers: [1] },
+    { kind: "cite", number: 1 },
+    { kind: "text", text: ". " },
+    { kind: "claim", text: "Dùng GMB", numbers: [2] },
+    { kind: "cite", number: 2 },
+  ]);
 });

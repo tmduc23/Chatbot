@@ -19,6 +19,7 @@ const PATHS = {
   file: "M6 3h8l4 4v14H6zM14 3v4h4",
   login: "M10 17l5-5-5-5M15 12H3M14 4h5v16h-5",
   logout: "M14 17l5-5-5-5M19 12H8M10 4H5v16h5",
+  pen: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

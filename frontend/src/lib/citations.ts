@@ -55,3 +55,40 @@ export function cleanExcerpt(text: string | null | undefined): string {
     .replace(/\n{3,}/g, "\n\n")            // nhiều dòng trống -> 1 dòng trống
     .trim();
 }
+// Câu được trích ("claim"): đoạn chữ ngay TRƯỚC một cụm [Source n], tính từ dấu hết câu gần nhất.
+// Rê chuột vào ghi chú n -> câu này được tô như bút dạ quang, để thấy nguồn nào chống lưng cho câu nào.
+// "A là X. B dùng Docker [Source 1][Source 2]." ->
+//   text "A là X. " | claim "B dùng Docker" (1, 2) | cite 1 | cite 2 | text "."
+export type ClaimPart =
+  | { kind: "text"; text: string }
+  | { kind: "claim"; text: string; numbers: number[] }
+  | { kind: "cite"; number: number };
+
+const SENTENCE_END = /[.!?…;:]["”’')\]]?\s+|\n+/g;
+
+export function claimParts(answer: string): ClaimPart[] {
+  const parts = splitAnswer(answer);
+  const out: ClaimPart[] = [];
+  parts.forEach((p, i) => {
+    if (p.kind === "cite") {
+      out.push(p);
+      return;
+    }
+    if (parts[i + 1]?.kind !== "cite") {
+      out.push(p);
+      return;
+    }
+    const numbers: number[] = [];
+    for (let j = i + 1; j < parts.length; j++) {
+      const next = parts[j];
+      if (next.kind !== "cite") break;
+      numbers.push(next.number);
+    }
+    const text = p.text.replace(/\s+$/, ""); // số mũ dính vào chữ như chú thích in
+    let cut = 0;
+    for (const m of text.matchAll(SENTENCE_END)) cut = (m.index ?? 0) + m[0].length;
+    if (cut > 0) out.push({ kind: "text", text: text.slice(0, cut) });
+    if (cut < text.length) out.push({ kind: "claim", text: text.slice(cut), numbers });
+  });
+  return out;
+}

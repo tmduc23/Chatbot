@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 /*
-  Thế giới "trang bài báo có ghi chú lề": nền trắng lạnh, mực đậm, một màu xanh tạp chí đánh dấu trích dẫn,
-  đường kẻ mảnh, góc vuông. Đỏ gỉ (warn) chỉ dành cho câu từ chối.
-  Màu theo vai trò (bg-surface, text-muted, border-line, bg-brand...) -> đổi sáng/tối hay màu nhấn chỉ là đổi biến.
-  - <html data-theme="light|dark">  : chế độ sáng / tối
-  - <html data-accent="blue|...">   : màu nhấn
+  Thế giới "bàn đọc trong thư viện": kệ sách xanh lá sẫm (thanh bên), giấy xám xanh mát, mực xanh đen.
+  Màu sáng DUY NHẤT là bút dạ quang (--mark): chỉ xuất hiện ở chỗ có bằng chứng (số trích dẫn, câu được trích).
+  Gạch nung (warn) chỉ dành cho câu từ chối.
+  Màu theo vai trò (bg-surface, text-muted, bg-mark...) -> đổi sáng/tối hay màu bút chỉ là đổi biến.
+  - <html data-theme="light|dark">            : chế độ sáng / tối
+  - <html data-accent="yellow|green|...">     : màu bút dạ quang
 */
 @theme inline {
   --color-bg: var(--bg);
-  --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-ink: var(--text);
@@ -19,6 +19,14 @@
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-brand-soft: var(--brand-soft);
+  --color-shelf: var(--shelf);
+  --color-shelf-2: var(--shelf-2);
+  --color-shelf-ink: var(--shelf-ink);
+  --color-shelf-muted: var(--shelf-muted);
+  --color-shelf-line: var(--shelf-line);
+  --color-mark: var(--mark);
+  --color-mark-soft: var(--mark-soft);
+  --color-mark-ink: var(--mark-ink);
   --color-warn: var(--warn-text);
   --color-warn-bg: var(--warn-bg);
   --color-warn-line: var(--warn-line);
@@ -31,58 +39,75 @@
   --font-sans: var(--font-ui), system-ui, sans-serif;
   --font-serif: var(--font-text), Georgia, serif;
   --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 4px;
+  /* bán kính theo cấp: chip/số mũ 3px, nút + ô nhập + phiếu nguồn 6px, khung soạn câu hỏi 12px */
+  --radius-xs: 3px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
 }
 
-/* ---- Sáng (mặc định): giấy trắng lạnh dưới ánh sáng văn phòng ---- */
+/* ---- Sáng (mặc định): giấy xám xanh dưới đèn bàn đọc ---- */
 :root {
   color-scheme: light;
-  --bg: #f6f7f8;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --text: #16181d;
-  --muted: #5a616d;
-  --line: #dfe2e6;
-  --line-strong: #c4c9d0;
-  --brand-fg: #ffffff;
-  --warn-text: #9a3412; --warn-bg: #fdf3ee; --warn-line: #e8b9a1;
-  --danger-text: #a11d1d; --danger-bg: #fcefef; --danger-line: #efb8b8;
-  --ok-text: #1d6b3f; --ok-bg: #edf7f0; --ok-line: #a9d8ba;
-  --brand: #1f4e9c;
+  --bg: #edf0ec;
+  --surface: #fafbf9;
+  --surface-2: #e2e8e3;
+  --text: #17201c;
+  --muted: #55625c;
+  --line: #d4dbd5;
+  --line-strong: #b3beb6;
+  --brand: #1f5a4c;
+  --brand-fg: #f5faf7;
+  --shelf: #1d3530;
+  --shelf-2: #264239;
+  --shelf-ink: #e7efea;
+  --shelf-muted: #9fb6ac;
+  --shelf-line: #2f4b43;
+  --mark-ink: #17201c;
+  --warn-text: #973a1d; --warn-bg: #f6e8df; --warn-line: #e0b6a1;
+  --danger-text: #a3202a; --danger-bg: #f8e9ea; --danger-line: #e9b3b7;
+  --ok-text: #276838; --ok-bg: #e5f2e7; --ok-line: #a6d0ae;
+  --mark: #efe95f;
 }
-[data-accent="teal"]   { --brand: #0f6b63; }
-[data-accent="violet"] { --brand: #5b3fa0; }
-[data-accent="rose"]   { --brand: #a4243b; }
-[data-accent="amber"]  { --brand: #94560a; }
+[data-accent="green"]  { --mark: #b7ec86; }
+[data-accent="pink"]   { --mark: #f6b5d4; }
+[data-accent="blue"]   { --mark: #a6d8f4; }
+[data-accent="orange"] { --mark: #ffc786; }
 
-/* ---- Tối: đọc paper lúc khuya, mực sáng trên giấy than ---- */
+/* ---- Tối: đọc lúc khuya, kệ gỗ tắt đèn ---- */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111418;
-  --surface: #171b21;
-  --surface-2: #1f242c;
-  --text: #e4e7ec;
-  --muted: #9aa3b0;
-  --line: #2a3039;
-  --line-strong: #3a424e;
-  --brand-fg: #0d1015;
-  --warn-text: #f0a37c; --warn-bg: #2a1a12; --warn-line: #6b3a22;
-  --danger-text: #f3a5a5; --danger-bg: #2c1517; --danger-line: #6e2b30;
-  --ok-text: #8fdcab; --ok-bg: #10241a; --ok-line: #2b5e40;
-  --brand: #8fb3ff;
+  --bg: #131a17;
+  --surface: #19221e;
+  --surface-2: #222d28;
+  --text: #e0e8e3;
+  --muted: #97a59e;
+  --line: #2a3631;
+  --line-strong: #3b4943;
+  --brand: #8fd1b6;
+  --brand-fg: #0e1412;
+  --shelf: #0e1412;
+  --shelf-2: #18221e;
+  --shelf-ink: #dde7e1;
+  --shelf-muted: #8da199;
+  --shelf-line: #22302a;
+  --warn-text: #f0a383; --warn-bg: #2a1a13; --warn-line: #6a3a25;
+  --danger-text: #f1a6ab; --danger-bg: #2c1618; --danger-line: #6c2c32;
+  --ok-text: #90d9a3; --ok-bg: #12251a; --ok-line: #2c5c3b;
+  --mark: #d6d05a;
 }
-[data-theme="dark"][data-accent="teal"]   { --brand: #5fd0c3; }
-[data-theme="dark"][data-accent="violet"] { --brand: #b9a2f5; }
-[data-theme="dark"][data-accent="rose"]   { --brand: #f08aa0; }
-[data-theme="dark"][data-accent="amber"]  { --brand: #f0b45a; }
+[data-theme="dark"][data-accent="green"]  { --mark: #9cd06f; }
+[data-theme="dark"][data-accent="pink"]   { --mark: #e39bbd; }
+[data-theme="dark"][data-accent="blue"]   { --mark: #8ac0e0; }
+[data-theme="dark"][data-accent="orange"] { --mark: #eaad6a; }
 
 :root {
-  /* nền nhạt của màu nhấn (ghi chú đang chọn, số trích dẫn) và nền thanh bên: pha màu nhấn vào nền */
   --brand-soft: color-mix(in oklab, var(--brand) 12%, var(--surface));
-  --sidebar: color-mix(in oklab, var(--brand) 5%, var(--bg));
+  /* vệt bút nhạt: số trích dẫn khi chưa chọn */
+  --mark-soft: color-mix(in oklab, var(--mark) 60%, var(--surface));
 }
+/* tối: vệt nhạt phải tối để chữ sáng vẫn đọc được */
+[data-theme="dark"] { --mark-soft: color-mix(in oklab, var(--mark) 22%, var(--surface)); }
 
 body {
   background: var(--bg);
@@ -90,10 +115,10 @@ body {
   font-feature-settings: "kern";
 }
 
-/* Những phần trình duyệt tự vẽ cũng theo bảng màu */
-::selection { background: color-mix(in oklab, var(--brand) 28%, transparent); }
+::selection { background: color-mix(in oklab, var(--mark) 70%, transparent); color: var(--mark-ink); }
 textarea, input { caret-color: var(--brand); }
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.on-shelf :focus-visible { outline-color: var(--mark); }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .tabular { font-variant-numeric: tabular-nums; }
 
@@ -102,6 +127,21 @@ body, header, aside, main, form, .theme-fade {
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
+/* Câu được trích: vệt bút dạ quang quét từ trái sang khi nguồn của nó được chọn.
+   Vệt hơi lệch xuống dưới và hở hai đầu như bút thật; xuống dòng thì mỗi dòng có vệt riêng. */
+.claim {
+  background-image: linear-gradient(var(--mark), var(--mark));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 0% 72%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 1px;
+  margin: 0 -1px;
+  transition: background-size 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.claim[data-on="true"] { background-size: 100% 72%; color: var(--mark-ink); }
+
 /* Con trỏ nhấp nháy cuối bản nháp đang stream */
 @keyframes caret-blink { 50% { opacity: 0; } }
 .stream-caret {
@@ -109,17 +149,13 @@ body, header, aside, main, form, .theme-fade {
   background: var(--brand); animation: caret-blink 1s steps(1) infinite;
 }
 
-/* Thanh "đang tìm": một vệt màu nhấn chạy dọc đường kẻ */
-@keyframes rule-scan { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.rule-scan { position: relative; overflow: hidden; height: 1px; background: var(--line); }
-.rule-scan::after {
-  content: ""; position: absolute; inset: 0; width: 40%;
-  background: var(--brand); animation: rule-scan 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+/* "Đang tìm": một vệt bút quét qua lại trên dòng kẻ, như đang dò từng trang */
+@keyframes skim { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.skim { position: relative; overflow: hidden; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.skim::after {
+  content: ""; position: absolute; inset: 0; width: 38%; border-radius: 3px;
+  background: var(--mark); animation: skim 1.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
-
-/* Ghi chú lề vừa được chọn: lóe nhẹ rồi tắt */
-@keyframes note-flash { from { background: var(--brand-soft); } to { background: transparent; } }
-.note-flash { animation: note-flash 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

@@ -7,7 +7,7 @@ import { useI18n } from "./I18nProvider";
 export function LanguageSwitch() {
   const { lang, setLang, t } = useI18n();
   return (
-    <div role="group" aria-label={t.language} className="flex h-9 shrink-0 rounded-sm border border-line-strong p-0.5 text-xs font-bold">
+    <div role="group" aria-label={t.language} className="flex h-9 shrink-0 rounded-sm border border-line-strong p-0.5 text-xs font-semibold">
       {LANGS.map((l) => (
         <button
           key={l}
@@ -15,11 +15,11 @@ export function LanguageSwitch() {
           lang={l}
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`w-9 rounded-[1px] uppercase tracking-wide transition-colors ${
-            lang === l ? "bg-ink text-bg" : "text-muted hover:text-ink"
+          className={`w-9 rounded-xs transition-colors ${
+            lang === l ? "bg-brand text-brand-fg" : "text-muted hover:text-ink"
           }`}
         >
-          {l}
+          {l === "vi" ? "VI" : "EN"}
         </button>
       ))}
     </div>

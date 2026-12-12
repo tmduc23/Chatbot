@@ -44,8 +44,8 @@ export function UploadBox({ disabled, onUpload }: Props) {
         setDragging(false);
         void handle(e.dataTransfer.files);
       }}
-      className={`flex flex-wrap items-center gap-4 border border-dashed px-5 py-5 transition-colors ${
-        dragging ? "border-brand bg-brand-soft" : "border-line-strong bg-surface"
+      className={`flex flex-wrap items-center gap-4 rounded-md border-2 border-dashed px-5 py-5 transition-colors ${
+        dragging ? "border-brand bg-brand-soft" : "border-line-strong bg-bg"
       } ${disabled ? "opacity-60" : ""}`}
     >
       <Icon name="upload" size={22} className={busy ? "animate-pulse text-brand" : "text-muted"} />

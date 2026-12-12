@@ -21,7 +21,7 @@ export function CreateApplicationForm({ onCreate }: Props) {
   const [saving, setSaving] = useState(false);
 
   return (
-    <details className="group border-t border-line-strong pt-3">
+    <details className="group rounded-md border border-line bg-surface p-4">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink hover:text-brand">
         <Icon name="plus" size={16} className="transition-transform group-open:rotate-45" />
         {t.newApplication}

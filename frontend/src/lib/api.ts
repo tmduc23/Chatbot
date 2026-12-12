@@ -205,8 +205,9 @@ export const api = {
   // ---- đăng nhập (Phase 12b) ----
   login: (email: string, password: string) =>
     request<TokenResponse>("/auth/login", { method: "POST", body: { email, password } }),
-  register: (email: string, password: string, name: string | null) =>
-    request<RegisterResponse>("/auth/register", { method: "POST", body: { email, password, name } }),
+  // Không hỏi tên bộ tài liệu lúc đăng ký: người dùng đặt tên khi tải file đầu tiên (updateApplication)
+  register: (email: string, password: string) =>
+    request<RegisterResponse>("/auth/register", { method: "POST", body: { email, password } }),
   authOptions: () => request<AuthOptions>("/auth/options"),
   me: (auth: Credentials) => request<Me>("/auth/me", { auth }),
 
@@ -228,6 +229,9 @@ export const api = {
   // ---- quản trị: editor của application, superadmin, hoặc X-API-Key ----
   createApplication: (auth: Credentials, body: { id: string; name: string; description: string | null }) =>
     request<Application>("/applications", { method: "POST", body, auth }),
+
+  updateApplication: (auth: Credentials, applicationId: string, body: { name?: string; description?: string }) =>
+    request<Application>(`/applications/${q(applicationId)}`, { method: "PATCH", body, auth }),
 
   listDocuments: (auth: Credentials, applicationId: string) =>
     request<DocumentItem[]>(`/documents?application_id=${q(applicationId)}`, { auth }),

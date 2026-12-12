@@ -112,7 +112,7 @@ export const themeStore = {
 };
 
 // Màu chủ đạo. Key "rag.accent"
-// get: giá trị không nằm trong 5 màu (blue, teal, violet, rose, amber) -> "blue"
+// get: giá trị không nằm trong 5 màu bút (yellow, green, pink, blue, orange) -> "yellow"
 export const accentStore = {
   get: (): Accent => parseAccent(read("local", ACCENT_KEY)),
   set: (accent: Accent) => write("local", ACCENT_KEY, accent),

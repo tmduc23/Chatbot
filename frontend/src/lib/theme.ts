@@ -1,5 +1,5 @@
 export type ThemePref = "light" | "dark" | "system";
-export type Accent = "blue" | "teal" | "violet" | "rose" | "amber";
+export type Accent = "yellow" | "green" | "pink" | "blue" | "orange";
 
 export const THEME_PREFS: { value: ThemePref; label: string }[] = [
   { value: "light", label: "Sáng" },
@@ -7,13 +7,13 @@ export const THEME_PREFS: { value: ThemePref; label: string }[] = [
   { value: "system", label: "Theo máy" },
 ];
 
-// swatch: màu hiển thị trên nút chọn (giống --brand ở chế độ sáng trong globals.css)
-export const ACCENTS: { value: Accent; label: string; swatch: string }[] = [
-  { value: "blue", label: "Xanh tạp chí", swatch: "#1f4e9c" },
-  { value: "teal", label: "Xanh ngọc", swatch: "#0f6b63" },
-  { value: "violet", label: "Tím", swatch: "#5b3fa0" },
-  { value: "rose", label: "Đỏ son", swatch: "#a4243b" },
-  { value: "amber", label: "Nâu hổ phách", swatch: "#94560a" },
+// Màu bút dạ quang: tô số trích dẫn và câu được trích. swatch = --mark ở chế độ sáng (globals.css)
+export const ACCENTS: { value: Accent; swatch: string }[] = [
+  { value: "yellow", swatch: "#efe95f" },
+  { value: "green", swatch: "#b7ec86" },
+  { value: "pink", swatch: "#f6b5d4" },
+  { value: "blue", swatch: "#a6d8f4" },
+  { value: "orange", swatch: "#ffc786" },
 ];
 
 export const THEME_KEY = "rag.theme";
@@ -24,7 +24,7 @@ export function parseThemePref(value: string | null): ThemePref {
 }
 
 export function parseAccent(value: string | null): Accent {
-  return ACCENTS.some((a) => a.value === value) ? (value as Accent) : "blue";
+  return ACCENTS.some((a) => a.value === value) ? (value as Accent) : "yellow";
 }
 
 // "system" -> hỏi hệ điều hành đang sáng hay tối

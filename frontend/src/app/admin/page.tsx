@@ -1,11 +1,13 @@
 "use client";
 
-// Trang quản trị: đăng nhập (hoặc dán Admin API key) -> tạo application, upload/xoá tài liệu, xem các phiên chat.
+// Trang tài liệu: đăng nhập (hoặc dán Admin API key) -> tạo application, upload/xoá tài liệu, xem các phiên chat.
+// Bộ còn trống (vd. vừa tự đăng ký): hiện bước "đặt tên + tải file đầu tiên". Tên đổi được bất cứ lúc nào.
 // Phase 12b: backend kiểm quyền theo application (editor / superadmin / X-API-Key).
 // Thông tin đăng nhập chỉ nằm trong sessionStorage.
 
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { CollectionTitle } from "@/components/CollectionTitle";
 import { ApplicationSelect } from "@/components/ApplicationSelect";
 import { CreateApplicationForm } from "@/components/CreateApplicationForm";
 import { DocumentTable } from "@/components/DocumentTable";
@@ -33,6 +35,8 @@ export default function AdminPage() {
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [openSession, setOpenSession] = useState<SessionDetail | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);   // giữ dữ liệu gốc -> đổi ngôn ngữ thì câu đổi theo
+  const [loadedFor, setLoadedFor] = useState("");              // đã tải danh sách tài liệu của bộ nào -> tránh nháy bước "tải file đầu tiên"
+  const [firstName, setFirstName] = useState("");              // tên đặt ở bước tải file đầu tiên
 
   const showError = (err: unknown) => {
     console.error(err);
@@ -72,6 +76,7 @@ export default function AdminPage() {
       ]);
       setDocuments(docs);
       setSessions(sess);
+      setLoadedFor(appId);
     } catch (err) {
       setDocuments([]);
       setSessions([]);
@@ -114,9 +119,29 @@ export default function AdminPage() {
     return () => clearTimeout(timer);
   }, [waiting, documents, refresh]);
 
+  // Đổi tên bộ tài liệu (editor của bộ, hoặc admin). Trả về true nếu thành công.
+  async function rename(name: string): Promise<boolean> {
+    const clean = name.trim();
+    if (!credentials || !clean) return false;
+    try {
+      const updated = await api.updateApplication(credentials, appId, { name: clean });
+      setApplications((list) => list.map((a) => (a.id === updated.id ? updated : a)));
+      setNotice({ kind: "ok", text: t.renamed(updated.name) });
+      return true;
+    } catch (err) {
+      showError(err);
+      return false;
+    }
+  }
+
   async function upload(file: File) {
     try {
       if (!credentials) return;
+      // Bước đầu tiên: có gõ tên mới thì lưu tên trước, rồi mới tải file
+      if (documents.length === 0 && firstName.trim() && firstName.trim() !== app?.name) {
+        if (!(await rename(firstName))) return;
+        setFirstName("");
+      }
       const doc = await api.uploadDocument(credentials, appId, file);
       setNotice({ kind: "upload", doc });
     } catch (err) {
@@ -158,6 +183,14 @@ export default function AdminPage() {
     }
   }
 
+  const app = applications.find((a) => a.id === appId);
+  const firstUpload = Boolean(credentials && app && loadedFor === appId && documents.length === 0);
+  const quota = credentials && !isAdmin && appId && options?.auth_enabled ? (
+    <p className="tabular text-xs text-muted">
+      {t.quotaLine(documents.filter((d) => d.status !== "FAILED").length, options.max_documents, options.max_storage_mb)}
+    </p>
+  ) : null;
+
   const shown = notice === null ? null
     : notice.kind === "error" ? { kind: "error" as const, text: friendlyError(notice.error, lang) }
     : notice.kind === "upload" ? uploadNotice(notice.doc, lang)
@@ -169,25 +202,37 @@ export default function AdminPage() {
         <LoginBox credentials={credentials} onChange={changeCredentials} />
       </AppHeader>
 
-      <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mx-auto grid max-w-6xl gap-x-14 gap-y-10 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <main className="flex min-w-0 flex-col gap-6">
-          <div className="flex flex-wrap items-end gap-3 border-b border-line-strong pb-4">
-            <h1 className="mr-auto font-serif text-3xl font-semibold leading-tight text-ink">{t.documents}</h1>
-            <div className="w-full sm:w-64"><ApplicationSelect applications={applications} value={appId} onChange={setAppId} /></div>
-            <button type="button" onClick={() => void refresh()}
-              className="flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:border-brand">
-              <Icon name="refresh" size={16} />
-              {t.reload}
-            </button>
+          <div className="flex flex-col gap-4">
+            {applications.length > 1 && (
+              <div className="w-full sm:w-64"><ApplicationSelect applications={applications} value={appId} onChange={setAppId} /></div>
+            )}
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="min-w-0 flex-1">
+                {app ? (
+                  <CollectionTitle key={app.id} name={app.name} canRename={Boolean(credentials)} onRename={rename} />
+                ) : (
+                  <h1 className="font-serif text-[2.25rem] font-semibold leading-tight text-ink">{t.documents}</h1>
+                )}
+              </div>
+              {credentials && appId && (
+                <button type="button" onClick={() => void refresh()}
+                  className="flex h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:border-brand">
+                  <Icon name="refresh" size={16} />
+                  {t.reload}
+                </button>
+              )}
+            </div>
           </div>
 
           {!credentials && (
-            <p className="border border-line bg-surface px-4 py-3 text-sm text-muted">{t.adminNeedsLogin}</p>
+            <p className="rounded-sm border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-muted">{t.adminNeedsLogin}</p>
           )}
 
           {shown && (
             <div role={shown.kind === "error" ? "alert" : "status"}
-              className={`border px-4 py-3 text-sm ${
+              className={`rounded-sm border px-4 py-3 text-sm ${
                 shown.kind === "ok" ? "border-ok-line bg-ok-bg text-ok" : "border-danger-line bg-danger-bg text-danger"
               }`}>
               {shown.text}
@@ -195,26 +240,48 @@ export default function AdminPage() {
           )}
 
           {credentials && !appId && applications.length === 0 && (
-            <p className="border border-line bg-surface px-4 py-3 text-sm text-muted">{t.noEditableApps}</p>
+            <p className="rounded-sm border border-line bg-surface px-4 py-3 text-sm text-muted">{t.noEditableApps}</p>
           )}
 
-          <div className="flex flex-col gap-2">
-            <UploadBox disabled={!appId || !credentials} onUpload={upload} />
-            {credentials && !isAdmin && appId && options?.auth_enabled && (
-              <p className="tabular text-xs text-muted">
-                {t.quotaLine(documents.filter((d) => d.status !== "FAILED").length, options.max_documents, options.max_storage_mb)}
-              </p>
-            )}
-          </div>
-          <DocumentTable documents={documents} onDelete={(d) => void remove(d)} />
+          {firstUpload && app ? (
+            <section className="flex flex-col gap-5 rounded-md border border-line bg-surface p-5 sm:p-6">
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-ink">{t.firstUploadTitle}</h2>
+                <p className="mt-1.5 max-w-[34rem] text-sm leading-relaxed text-muted">{t.firstUploadIntro}</p>
+              </div>
+              <label className="flex max-w-md flex-col gap-1.5 text-sm font-medium text-ink">
+                {t.collectionNameLabel}
+                <input
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  maxLength={200}
+                  placeholder={t.namePlaceholder}
+                  className="h-11 rounded-sm border border-line-strong bg-bg px-3 font-serif text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                />
+              </label>
+              <div className="flex flex-col gap-2">
+                <UploadBox disabled={!appId || !credentials} onUpload={upload} />
+                {quota}
+              </div>
+            </section>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <UploadBox disabled={!appId || !credentials} onUpload={upload} />
+                {quota}
+              </div>
+              {credentials && <DocumentTable documents={documents} onDelete={(d) => void remove(d)} />}
+            </>
+          )}
           {isAdmin && <CreateApplicationForm onCreate={create} />}
         </main>
 
         <aside className="flex min-w-0 flex-col gap-4">
-          <h2 className="border-b border-line-strong pb-3 font-serif text-xl font-semibold text-ink">{t.recentSessions}</h2>
+          <h2 className="font-serif text-xl font-semibold text-ink">{t.recentSessions}</h2>
           <SessionList sessions={sessions} selectedId={openSession?.id ?? null} onSelect={(id) => void selectSession(id)} />
           {openSession && (
-            <div className="mt-2 flex flex-col gap-5 border-t border-line pt-4">
+            <div className="mt-2 flex flex-col gap-5 rounded-md border border-line bg-surface p-4">
               {openSession.messages.map((m) => (
                 <MessageBubble key={m.id} compact message={{
                   id: m.id, role: m.role, content: m.content, sources: m.sources, abstained: m.abstain_reason !== null,

@@ -1,4 +1,4 @@
-// Ô nhập câu hỏi: khung vuông viền mảnh, ghim dưới cột hội thoại. Enter = gửi, Shift+Enter = xuống dòng.
+// Ô nhập câu hỏi: khung bo tròn nổi trên giấy, ghim dưới cột hội thoại. Enter = gửi, Shift+Enter = xuống dòng.
 
 "use client";
 
@@ -53,7 +53,7 @@ export function ChatInput({ disabled, placeholder, shortPlaceholder, onSend }: P
         void submit();
       }}
     >
-      <div className="flex items-end gap-2 border border-line-strong bg-surface p-2 transition-colors focus-within:border-brand">
+      <div className="flex items-end gap-2 rounded-lg border border-line-strong bg-surface p-2 shadow-[0_1px_0_var(--line)] transition-colors focus-within:border-brand">
         <label htmlFor="question" className="sr-only">{t.question}</label>
         <textarea
           id="question"
@@ -74,13 +74,13 @@ export function ChatInput({ disabled, placeholder, shortPlaceholder, onSend }: P
         <button
           type="submit"
           disabled={!canSend}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded-sm bg-brand px-4 text-sm font-semibold text-brand-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-brand px-4 text-sm font-semibold text-brand-fg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-35"
         >
           {t.send}
           <Icon name="arrowUp" size={16} />
         </button>
       </div>
-      <div className="mt-1.5 flex justify-between gap-4 text-xs text-muted">
+      <div className="mt-1.5 flex justify-between gap-4 px-1 text-xs text-muted">
         <span className="hidden sm:inline">{t.sendHint}</span>
         {text.length > MAX_CHARS * 0.8 && (
           <span className={`tabular ml-auto ${tooLong ? "font-semibold text-danger" : ""}`}>

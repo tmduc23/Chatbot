@@ -21,7 +21,7 @@ export function ThemeMenu() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [pref, setPref] = useState<ThemePref>("system");
-  const [accent, setAccent] = useState<Accent>("blue");
+  const [accent, setAccent] = useState<Accent>("yellow");
   const boxRef = useRef<HTMLDivElement>(null);
   const prefLabel: Record<ThemePref, string> = { light: t.themeLight, dark: t.themeDark, system: t.themeSystem };
 
@@ -84,18 +84,18 @@ export function ThemeMenu() {
         <div
           role="dialog"
           aria-label={t.appearanceTitle}
-          className="absolute right-0 top-11 z-50 w-64 rounded-sm border border-line-strong bg-surface p-4 text-ink shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
+          className="absolute right-0 top-11 z-50 w-68 rounded-md border border-line-strong bg-surface p-4 text-ink shadow-[0_16px_40px_-12px_rgb(15_30_25/0.35)]"
         >
-          <p className="mb-2 text-xs font-semibold text-muted">{t.mode}</p>
-          <div className="grid grid-cols-3 gap-0.5 rounded-sm border border-line p-0.5">
+          <p className="mb-2 text-xs font-medium text-muted">{t.mode}</p>
+          <div className="grid grid-cols-3 gap-0.5 rounded-sm border border-line-strong p-0.5">
             {THEME_PREFS.map((p) => (
               <button
                 key={p.value}
                 type="button"
                 onClick={() => choosePref(p.value)}
                 aria-pressed={pref === p.value}
-                className={`h-8 rounded-[1px] text-sm font-medium ${
-                  pref === p.value ? "bg-ink text-bg" : "text-muted hover:text-ink"
+                className={`h-8 rounded-xs text-sm font-medium ${
+                  pref === p.value ? "bg-brand text-brand-fg" : "text-muted hover:text-ink"
                 }`}
               >
                 {prefLabel[p.value]}
@@ -103,7 +103,7 @@ export function ThemeMenu() {
             ))}
           </div>
 
-          <p className="mb-2 mt-4 text-xs font-semibold text-muted">{t.accent}</p>
+          <p className="mb-2 mt-4 text-xs font-medium text-muted">{t.accent}</p>
           <div className="flex gap-2.5">
             {ACCENTS.map((a) => (
               <button
@@ -114,8 +114,8 @@ export function ThemeMenu() {
                 aria-label={t.accentNames[a.value]}
                 title={t.accentNames[a.value]}
                 style={{ background: a.swatch }}
-                className={`h-8 w-8 rounded-sm ring-offset-2 ring-offset-surface transition-transform ${
-                  accent === a.value ? "ring-2 ring-ink" : "hover:scale-110"
+                className={`h-7 w-9 -skew-x-12 rounded-xs ring-offset-2 ring-offset-surface ${
+                  accent === a.value ? "ring-2 ring-ink" : "hover:ring-1 hover:ring-line-strong"
                 }`}
               />
             ))}

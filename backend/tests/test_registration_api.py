@@ -131,3 +131,23 @@ def test_upload_storage_quota(client: TestClient, reg: dict) -> None:   # noqa: 
     r = _register(client, reg, "ivan")
     big = b"word " * (220 * 1024)   # ~1.1 MB > 1 MB của bộ
     assert _upload(client, _auth(r), r.json()["application_id"], "big.txt", big).status_code == 413
+
+
+def test_register_without_name_then_rename_on_first_upload(client: TestClient, reg: dict) -> None:   # noqa: F811
+    r = _register(client, reg, "dora")
+    assert r.status_code == 201, r.text
+    app_id = r.json()["application_id"]
+    renamed = client.patch(f"{API}/applications/{app_id}", headers=_auth(r), json={"name": "  Luận văn  "})
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["name"] == "Luận văn"
+    assert client.patch(f"{API}/applications/{app_id}", headers=_auth(r), json={"name": ""}).status_code == 422
+
+
+def test_only_editors_can_rename(client: TestClient, reg: dict) -> None:   # noqa: F811
+    owner = _register(client, reg, "erin")
+    other = _register(client, reg, "fred")
+    app_id = owner.json()["application_id"]
+    assert client.patch(f"{API}/applications/{app_id}", json={"name": "x"}).status_code == 401
+    assert client.patch(f"{API}/applications/{app_id}", headers=_auth(other), json={"name": "x"}).status_code == 404
+    assert client.patch(f"{API}/applications/{app_id}", headers={"X-API-Key": ADMIN_KEY},
+                        json={"name": "Admin đổi"}).status_code == 200

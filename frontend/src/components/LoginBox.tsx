@@ -3,10 +3,12 @@
 // Phase 12b: nút đăng nhập trên thanh tiêu đề (dùng chung cho trang Chat và Quản trị).
 //   - Đăng nhập bằng email + mật khẩu -> backend trả token -> lưu sessionStorage (credentialsStore).
 //   - Hoặc tự tạo tài khoản (khi backend bật REGISTRATION_ENABLED): có ngay 1 bộ tài liệu riêng tư.
+//     Không hỏi tên bộ lúc đăng ký: tạo xong chuyển sang trang Tài liệu, đặt tên khi tải file đầu tiên.
 //   - Hoặc dán Admin API key (X-API-Key).
 // Mật khẩu chỉ nằm trong state lúc gõ, gửi đi 1 lần rồi xoá, KHÔNG bao giờ lưu lại.
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { api, friendlyError } from "@/lib/api";
 import { lastAppStore } from "@/lib/storage";
 import type { AuthOptions, Credentials } from "@/lib/types";
@@ -21,7 +23,7 @@ type Props = {
 type Mode = "email" | "register" | "key";
 
 const input =
-  "h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none";
+  "h-10 w-full rounded-sm border border-line-strong bg-bg px-3 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none";
 const ghost =
   "flex h-9 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:border-brand disabled:opacity-40";
 
@@ -30,13 +32,14 @@ export function LoginBox({ credentials, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("email");
   const [options, setOptions] = useState<AuthOptions | null>(null);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Hỏi backend 1 lần khi mở form: có cho tự đăng ký không (backend cũ không có route này -> coi như không)
   useEffect(() => {
@@ -86,10 +89,10 @@ export function LoginBox({ credentials, onChange }: Props) {
     setBusy(true);
     try {
       if (mode === "register") {
-        const res = await api.register(email, password, name.trim() || null);
+        const res = await api.register(email, password);
         lastAppStore.set(res.application_id); // mở thẳng bộ tài liệu riêng vừa tạo
         onChange({ kind: "token", token: res.access_token, email: email.trim().toLowerCase() });
-        setName("");
+        if (pathname !== "/admin") router.push("/admin"); // bộ còn trống: việc đầu tiên là tải tài liệu lên
       } else {
         const res = await api.login(email, password);
         onChange({ kind: "token", token: res.access_token, email: email.trim().toLowerCase() });
@@ -116,7 +119,7 @@ export function LoginBox({ credentials, onChange }: Props) {
       </button>
       {open && (
         <form
-          className="absolute right-0 top-11 z-30 flex w-72 flex-col gap-2 rounded-sm border border-line-strong bg-surface p-3 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]"
+          className="absolute right-0 top-11 z-30 flex w-76 flex-col gap-2.5 rounded-md border border-line-strong bg-surface p-4 shadow-[0_16px_40px_-12px_rgb(15_30_25/0.35)]"
           onSubmit={(e) => void submit(e)}
         >
           {mode === "key" ? (
@@ -125,7 +128,7 @@ export function LoginBox({ credentials, onChange }: Props) {
           ) : (
             <>
               {mode === "register" && (
-                <p className="font-serif text-base font-semibold text-ink">{t.register}</p>
+                <p className="font-serif text-lg font-semibold text-ink">{t.register}</p>
               )}
               <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                 placeholder={t.email} autoComplete={mode === "register" ? "email" : "username"} aria-label={t.email}
@@ -137,8 +140,6 @@ export function LoginBox({ credentials, onChange }: Props) {
               {mode === "register" && options && (
                 <>
                   <span className="-mt-1 text-xs text-muted">{t.passwordHint(options.min_password_chars)}</span>
-                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={200}
-                    placeholder={t.collectionName} aria-label={t.collectionName} className={input} />
                   <span className="text-xs leading-relaxed text-muted">
                     {t.registerNote(options.max_documents, options.max_storage_mb)}
                   </span>

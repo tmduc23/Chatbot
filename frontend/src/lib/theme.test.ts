@@ -16,8 +16,8 @@ test("theme: 'system' đi theo hệ điều hành, chọn tay thì bỏ qua hệ
   assert.equal(resolveTheme("dark", false), "dark");
 });
 
-test("accent: chỉ nhận màu có trong danh sách, còn lại -> blue", () => {
-  assert.equal(parseAccent("teal"), "teal");
-  assert.equal(parseAccent("neon"), "blue");
-  assert.equal(parseAccent(null), "blue");
+test("accent: chỉ nhận màu bút có trong danh sách, còn lại (kể cả màu của bản cũ) -> yellow", () => {
+  assert.equal(parseAccent("pink"), "pink");
+  assert.equal(parseAccent("teal"), "yellow");
+  assert.equal(parseAccent(null), "yellow");
 });

@@ -5,7 +5,7 @@ Route /api/v1/applications (Phase 9). Route MỎNG: nhậ request -> gọi servi
 from fastapi import APIRouter, Depends, status
 
 from app.api.deps import get_access, get_application_service
-from app.schemas.application import ApplicationCreate, ApplicationOut
+from app.schemas.application import ApplicationCreate, ApplicationOut, ApplicationUpdate
 from app.services.access import AccessControl
 
 from app.services.application_service import ApplicationService
@@ -24,9 +24,6 @@ def create_application(
     access.require_superadmin()
     return service.create(body.id, body.name, body.description, is_public=body.is_public)
 
-def create_application(body: ApplicationCreate, service: ApplicationService = Depends(get_application_service)):
-    return service.create(body.id, body.name, body.description)
-
 
 @router.get("", response_model=list[ApplicationOut])
 def list_application(
@@ -44,3 +41,15 @@ def get_application(
 ):
     access.require_chat(application_id)
     return service.get(application_id)
+
+
+@router.patch("/{application_id}", response_model=ApplicationOut)
+def update_application(
+    application_id: str,
+    body: ApplicationUpdate,
+    service: ApplicationService = Depends(get_application_service),
+    access: AccessControl = Depends(get_access),
+):
+    # editor của bộ này (vd. người tự đăng ký với bộ riêng của mình) hoặc admin
+    access.require_editor(application_id)
+    return service.update(application_id, body.name, body.description)

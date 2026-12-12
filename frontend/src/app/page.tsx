@@ -11,6 +11,7 @@
 // `loadToken`: mỗi lần mở phiên thì tăng 1. Kết quả API của lần mở CŨ về muộn sẽ bị bỏ qua.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { AnswerText } from "@/components/AnswerText";
 import { ChatInput } from "@/components/ChatInput";
 import { ChatSidebar } from "@/components/ChatSidebar";
@@ -50,6 +51,8 @@ export default function ChatPage() {
   // Phase 12b: đăng nhập để thấy application riêng tư. undefined = chưa đọc sessionStorage xong
   const [credentials, setCredentials] = useState<Credentials | null | undefined>(undefined);
   const auth = credentials ?? undefined;
+  // Bộ riêng tư mình quản lý mà chưa có file nào -> mời tải tài liệu lên thay vì gợi ý câu hỏi. null = không biết
+  const [docCount, setDocCount] = useState<number | null>(null);
   const scrollRef = useRef<HTMLElement>(null);
   const stickToBottom = useRef(true);   // người dùng cuộn lên đọc -> không kéo xuống khi chữ stream tới
   const loadToken = useRef(0);
@@ -120,6 +123,20 @@ export default function ChatPage() {
     openSession(appId, sessionStore.get(appId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appId]);
+
+  // 2b. Bộ riêng tư: hỏi số tài liệu (chỉ editor mới được xem, người khác -> lỗi -> bỏ qua)
+  useEffect(() => {
+    setDocCount(null);
+    const target = applications.find((a) => a.id === appId);
+    if (!credentials || !target || target.is_public) return;
+    let alive = true;
+    api.listDocuments(credentials, appId)
+      .then((docs) => alive && setDocCount(docs.length))
+      .catch(() => alive && setDocCount(null));
+    return () => {
+      alive = false;
+    };
+  }, [credentials, appId, applications]);
 
   // 3. Có tin mới / chữ mới -> cuộn xuống cuối (nếu người dùng đang ở cuối)
   useEffect(() => {
@@ -219,9 +236,9 @@ export default function ChatPage() {
             <Icon name="menu" />
           </button>
           <div className="mr-auto min-w-0">
-            <h1 className="truncate text-base font-semibold leading-tight">
+            <p className="truncate text-[0.9375rem] font-semibold leading-tight text-ink">
               {history.find((s) => s.id === sessionId)?.title ?? t.freshChat}
-            </h1>
+            </p>
             <p className="truncate text-xs text-muted">{app?.name ?? t.appName}</p>
           </div>
           <LanguageSwitch />
@@ -237,36 +254,56 @@ export default function ChatPage() {
           }}
           className="flex-1 overflow-y-auto"
         >
-          <div className="mx-auto flex w-full max-w-[62.5rem] flex-col gap-8 px-4 pb-10 pt-8 sm:px-8">
+          <div className="mx-auto flex w-full max-w-[62.5rem] flex-col gap-9 px-4 pb-12 pt-8 sm:px-8">
             {applications.length === 0 && !error && <p className="text-muted">{t.loading}</p>}
 
             {app && messages.length === 0 && !loadingHistory && (
-              <section className="max-w-[42.5rem] pt-4 sm:pt-10">
-                <h2 className="font-serif text-3xl font-semibold leading-tight text-ink sm:text-4xl">{app.name}</h2>
-                {app.description && <p className="mt-3 text-base leading-relaxed text-muted">{app.description}</p>}
-                <p className="mt-10 border-b border-line-strong pb-2 text-sm font-semibold text-ink">{t.tryAsking}</p>
-                <ul>
-                  {suggestions.map((s) => (
-                    <li key={s.text} className="border-b border-line">
-                      <button
-                        type="button"
-                        onClick={() => void send(s.text)}
-                        disabled={sending}
-                        className="group flex w-full items-start gap-3 py-3.5 text-left disabled:opacity-50"
-                      >
-                        <span className="flex-1 font-serif text-[1.0625rem] leading-snug text-ink group-hover:text-brand">
-                          {s.text}
-                        </span>
-                        {s.refuse && (
-                          <span className="mt-0.5 shrink-0 border border-warn-line px-1.5 py-px text-xs font-semibold text-warn">
-                            {t.shouldRefuse}
-                          </span>
-                        )}
-                        <Icon name="arrowRight" size={18} className="mt-0.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+              <section className="max-w-[42.5rem] pt-4 sm:pt-12">
+                <h1 className="font-serif text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.015em] text-ink text-balance sm:text-[3rem]">
+                  {app.name}
+                </h1>
+                {app.description && <p className="mt-4 max-w-[36rem] text-base leading-relaxed text-muted">{app.description}</p>}
+
+                {docCount === 0 ? (
+                  <div className="mt-10 rounded-md border border-dashed border-line-strong bg-surface px-5 py-6">
+                    <p className="font-semibold text-ink">{t.emptyCollection}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-muted">{t.emptyCollectionBody}</p>
+                    <Link
+                      href="/admin"
+                      className="mt-4 inline-flex h-10 items-center gap-2 rounded-sm bg-brand px-4 text-sm font-semibold text-brand-fg hover:opacity-90"
+                    >
+                      <Icon name="upload" size={16} />
+                      {t.goUpload}
+                    </Link>
+                  </div>
+                ) : (
+                  <>
+                    <p className="mt-8 max-w-[36rem] text-sm leading-relaxed text-muted">
+                      <span className="claim" data-on="true">{t.howToRead}</span>
+                    </p>
+                    <h2 className="mt-10 pb-3 text-sm font-semibold text-ink">{t.tryAsking}</h2>
+                    <ul className="flex flex-col gap-2">
+                      {suggestions.map((s) => (
+                        <li key={s.text}>
+                          <button
+                            type="button"
+                            onClick={() => void send(s.text)}
+                            disabled={sending}
+                            className="group flex w-full items-start gap-3 rounded-sm border border-line bg-surface px-4 py-3.5 text-left transition-colors hover:border-brand disabled:opacity-50"
+                          >
+                            <span className="flex-1 font-serif text-[1rem] leading-snug text-ink">{s.text}</span>
+                            {s.refuse && (
+                              <span className="mt-0.5 shrink-0 rounded-xs bg-warn-bg px-1.5 py-0.5 text-xs font-semibold text-warn">
+                                {t.shouldRefuse}
+                              </span>
+                            )}
+                            <Icon name="arrowRight" size={18} className="mt-0.5 shrink-0 text-muted group-hover:text-brand" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </section>
             )}
             {loadingHistory && <p className="text-muted">{t.reopening}</p>}
@@ -280,7 +317,7 @@ export default function ChatPage() {
                   {draft === null || liveDraft.trim() === "" ? (
                     <div className="flex flex-col gap-3 pt-1">
                       <p className="text-sm text-muted">{t.searching}</p>
-                      <div className="rule-scan max-w-60" />
+                      <div className="skim max-w-56" />
                     </div>
                   ) : (
                     <div>
@@ -293,18 +330,18 @@ export default function ChatPage() {
             )}
 
             {error !== null && (
-              <div role="alert" className="max-w-[42.5rem] border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">
+              <div role="alert" className="max-w-[42.5rem] rounded-sm border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger">
                 {friendlyError(error, lang)}
               </div>
             )}
           </div>
         </main>
 
-        <div className="border-t border-line bg-bg">
+        <div className="bg-bg">
           <div className="mx-auto w-full max-w-[62.5rem] px-4 pb-3 pt-3 sm:px-8 sm:pb-4">
             <div className="max-w-[42.5rem] xl:max-w-none">
               <ChatInput
-                disabled={!appId || sending}
+                disabled={!appId || sending || docCount === 0}
                 placeholder={app ? t.askAbout(app.name) : t.askPlaceholder}
                 shortPlaceholder={t.askPlaceholder}
                 onSend={send}
