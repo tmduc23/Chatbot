@@ -9,6 +9,8 @@ Kiểm tra:
 
 Database chưa có index ix_chunks_bm25 (Postgres 16, chưa có extension) -> các test dùng DB tự BỎ QUA.
 """
+import random
+import string
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -28,14 +30,18 @@ from app.services.document_service import DocumentService
 EMBEDDER = FakeEmbeddingProvider(EMBEDDING_DIM)
 SETTINGS = Settings(chunk_size=500, chunk_overlap=50)
 
-# "model" có trong cả 4 file (phổ biến), "booktest" chỉ có trong 1 file (hiếm)
+# Index chung tính IDF trên TOÀN BẢNG, kể cả dòng các test khác vừa xoá (chưa vacuum): test_keyword_app_index
+# nạp hàng chục file chứa "BookTest" -> từ đó hết hiếm. Dùng 1 từ ngẫu nhiên cho mỗi lần chạy -> chắc chắn hiếm.
+RARE = "booktest" + "".join(random.choices(string.ascii_lowercase, k=10))
+
+# "model" có trong cả 4 file (phổ biến), RARE chỉ có trong 1 file (hiếm)
 DOCS_A = {
     "common.txt": "The model model model is a strong model for every model task.",
-    "rare.txt": "We release BookTest, a new dataset, and train a model on it.",
+    "rare.txt": f"We release {RARE}, a new dataset, and train a model on it.",
     "other1.txt": "Another model trained on news articles.",
     "other2.txt": "A baseline model with logistic regression.",
 }
-DOCS_B = {"leak.txt": "BookTest BookTest BookTest secret copy in another application."}
+DOCS_B = {"leak.txt": f"{RARE} {RARE} {RARE} secret copy in another application."}
 
 
 @pytest.fixture
@@ -74,17 +80,17 @@ def apps(db: Session, tmp_path: Path) -> Iterator[tuple[str, str]]:
 
 def test_pg_textsearch_rare_term_beats_common_term(db: Session, apps: tuple[str, str]) -> None:
     app_a, _ = apps
-    results = KeywordRetriever(db, ranking="pg_textsearch").retrieve("model BookTest", app_a, top_k=5)
-    assert results[0].filename == "rare.txt"            # "booktest" hiếm -> idf cao
+    results = KeywordRetriever(db, ranking="pg_textsearch").retrieve(f"model {RARE}", app_a, top_k=5)
+    assert results[0].filename == "rare.txt"            # RARE hiếm -> idf cao
     assert len(results) == 4                            # cả 4 file đều có "model" (truy vấn OR)
     assert results[0].score > results[1].score > 0      # đã đổi dấu: điểm dương, giảm dần
 
 
 def test_pg_textsearch_only_returns_own_application(db: Session, apps: tuple[str, str]) -> None:
     app_a, app_b = apps
-    in_a = KeywordRetriever(db, ranking="pg_textsearch").retrieve("BookTest secret", app_a, top_k=10)
+    in_a = KeywordRetriever(db, ranking="pg_textsearch").retrieve(f"{RARE} secret", app_a, top_k=10)
     assert "leak.txt" not in {r.filename for r in in_a}
-    in_b = KeywordRetriever(db, ranking="pg_textsearch").retrieve("BookTest secret", app_b, top_k=10)
+    in_b = KeywordRetriever(db, ranking="pg_textsearch").retrieve(f"{RARE} secret", app_b, top_k=10)
     assert [r.filename for r in in_b] == ["leak.txt"]
 
 

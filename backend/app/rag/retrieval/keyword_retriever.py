@@ -41,6 +41,7 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import func, literal_column, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.models import TS_CONFIG, Chunk, Document, DocumentStatus
@@ -261,9 +262,31 @@ class KeywordRetriever(Retriever):
             sql, params, label = pgts_sql(docs), {"qtext": qtext, "app": application_id, "top_k": top_k}, "pg_textsearch"
         if docs:
             params["docs"] = docs
-        scored = self.db.execute(text(sql), params).all()
+        scored = self._run_pgts(sql, params) if label == "pg_textsearch/app" else self.db.execute(text(sql), params).all()
         scored = [(chunk_id, score) for chunk_id, score in scored if score > 0]
         return self._load_chunks(scored, label, application_id, qtext, t0)
+
+    def _run_pgts(self, sql: str, params: dict) -> list:
+        """Chạy câu SQL gọi tên index RIÊNG. Planner có thể vẫn chọn quét index CHUNG (cả 2 đều khớp ORDER BY,
+        chọn theo ước lượng chi phí, vd. index riêng vừa tạo chưa có thống kê) -> pg_textsearch báo lỗi
+        "query specifies index ... but planner chose ...". Khi đó chạy lại với enable_indexscan = off:
+        Postgres lọc theo application_id rồi tự tính điểm BM25 bằng ĐÚNG index đã ghi tên (chậm hơn chút, cùng kết quả).
+        Mỗi lần thử nằm trong 1 savepoint: lỗi không làm hỏng transaction, SET LOCAL hết hiệu lực ngay sau đó."""
+        nested = self.db.begin_nested()
+        try:
+            return self.db.execute(text(sql), params).all()
+        except DBAPIError as exc:
+            if "but planner chose index" not in str(exc.orig):
+                raise
+        finally:
+            nested.rollback()   # chỉ đọc: huỷ savepoint không mất gì
+        logger.info("pg_textsearch: planner chose the shared index, retrying without index scan")
+        nested = self.db.begin_nested()
+        try:
+            self.db.execute(select(func.set_config("enable_indexscan", "off", True)))
+            return self.db.execute(text(sql), params).all()
+        finally:
+            nested.rollback()
 
     def _load_chunks(self, scored: list, label: str, application_id: str, qtext: str,
                      t0: float) -> list[RetrievedChunk]:
