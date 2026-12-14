@@ -1,5 +1,9 @@
 # RAG Chatbot for CV & Research Papers
 
+[![CI](https://github.com/tmduc23/Chatbot/actions/workflows/ci.yml/badge.svg)](https://github.com/tmduc23/Chatbot/actions/workflows/ci.yml)
+[![Retrieval eval](https://github.com/tmduc23/Chatbot/actions/workflows/eval.yml/badge.svg)](https://github.com/tmduc23/Chatbot/actions/workflows/eval.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Live demo:** https://minhduc-rag.duckdns.org (no login needed)
 
 A production-style Retrieval-Augmented Generation system: upload documents (PDF, DOCX, TXT), then chat with them.
@@ -25,6 +29,8 @@ The demo is rate-limited (10 questions per minute).
 - **Hybrid retrieval**: vector search (pgvector) + BM25 keyword search (pg_textsearch), merged with Reciprocal Rank Fusion
 - **Reranking** with Cohere Rerank, plus a minimum-score threshold so the bot abstains instead of guessing
 - **Answers with citations**: each claim links back to the source chunk, shown as sidenotes in the margin; click a number to read the full passage
+- **Ask only some files**: pick 1–10 files above the question box and every cited source comes from those files
+- **Right / Wrong feedback** on each answer, with a reason when it is wrong; ratings export as an evaluation dataset
 - **Streaming answers** over Server-Sent Events (`POST /api/v1/chat/stream`); the final, citation-checked answer replaces the draft
 - **Bilingual UI** (Vietnamese / English) with light, dark and system themes
 - **Chat sessions** with follow-up question condensing (“what about the second one?” becomes a standalone query)
@@ -58,7 +64,7 @@ flowchart LR
 | AI | Cohere embed-v4.0 and rerank, pluggable LLM providers (OpenRouter, NVIDIA, Groq, Gemini) |
 | Frontend | Next.js 16, React 19, Tailwind CSS 4 |
 | Ops | Docker Compose, Caddy, Prometheus, AWS EC2 |
-| Tests | pytest (530+ tests), Vitest |
+| Tests | pytest (550+ tests, real Postgres), `node --test`, GitHub Actions |
 
 ## Run locally
 
@@ -77,6 +83,32 @@ Run the tests:
 docker compose exec backend pytest -q
 ```
 
+## Continuous integration
+
+- **`CI`** (every push and pull request): backend tests against a real Postgres with pgvector and pg_textsearch, using fake AI providers so no API key is needed; frontend typecheck, unit tests and production build.
+- **`Retrieval eval`** (nightly, on demand, and on pull requests that touch retrieval code): ingests the six SQuAD 2.0 articles in `eval/squad/docs` with deterministic fake embeddings, scores 70 questions in vector, keyword and hybrid mode, and fails if Recall@5, MRR@10 or nDCG@5 drops more than 2 percentage points below `eval/baselines/retrieval_squad_fake.json`. This guards the code (chunking, BM25, fusion, filtering), not the quality of a real embedding model.
+
+To block merging a red pull request, add a branch protection rule on the main branch that requires the `backend` and `frontend` checks.
+
+After an intentional retrieval change, refresh the baseline on an empty database and commit it with the change:
+
+```bash
+docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" -T template0 ragci'
+docker compose exec backend sh -c 'env -i PATH=$PATH HOME=/tmp PYTHONPATH=/app TIKTOKEN_CACHE_DIR=$TIKTOKEN_CACHE_DIR \
+  DATABASE_URL=$(echo $DATABASE_URL | sed "s#/[^/]*$#/ragci#") sh scripts/ci_eval.sh --write-baseline'
+```
+
+## Feedback to evaluation set
+
+Readers rate answers Right or Wrong. Turn those ratings into a dataset the evaluation scripts can run:
+
+```bash
+docker compose exec backend python scripts/export_feedback.py --app qasper
+# eval/feedback_qasper.json         answers rated Right (cited chunks become the expected passages)
+# eval/feedback_qasper.review.json  answers rated Wrong, with the reason and note, for a person to fix by hand
+docker compose exec backend python scripts/evaluate_retrieval.py --app qasper --dataset eval/feedback_qasper.json
+```
+
 ## Deploy
 
 Production runs on one VPS with `docker-compose.prod.yml`. Only Caddy is exposed (ports 80/443), and it gets HTTPS certificates automatically.
@@ -88,3 +120,8 @@ python scripts/check_deploy.py https://your-domain   # checks HTTPS, headers, au
 ```
 
 Nightly backups: `deploy/backup.sh`. Restore test: `deploy/restore_check.sh`.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+Evaluation data keeps its own license: SQuAD 2.0 (`eval/squad`) is CC BY-SA 4.0, and QASPER is CC BY 4.0 (not stored in this repository).

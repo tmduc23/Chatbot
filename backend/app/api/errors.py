@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.exceptions import (
     AppError, ApplicationAlreadyExistsError, ApplicationNotFoundError, AuthDisabledError, AuthenticationError,
-    ChatSessionNotFoundError, DocumentNotFoundError, DuplicateDocumentError, EmbeddingError, EmptyDocumentError,
+    ChatSessionNotFoundError, DocumentNotFoundError, MessageNotFoundError, DuplicateDocumentError, EmbeddingError, EmptyDocumentError,
     FileTooLargeError, IngestionError, InvalidQuestionError, LLMError, PermissionDeniedError, QuotaExceededError, RateLimitExceededError,
     RegistrationClosedError,
     RerankError, UnsupportedFileTypeError, UserAlreadyExistsError, UserNotFoundError, WeakPasswordError,
@@ -29,6 +29,7 @@ STATUS_BY_ERROR: list[tuple[type[AppError], int]] = [
     (ApplicationNotFoundError, 404),
     (DocumentNotFoundError, 404),
     (ChatSessionNotFoundError, 404),
+    (MessageNotFoundError, 404),
     (UserNotFoundError, 404),
     (AuthDisabledError, 404),
     (AuthenticationError, 401),       # Phase 12b

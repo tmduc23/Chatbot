@@ -1,8 +1,11 @@
 import uuid
 
-from sqlalchemy import BigInteger, Float, ForeignKey, ForeignKeyConstraint, Identity, String, Text, UniqueConstraint, Uuid, text
+from sqlalchemy import (
+    BigInteger, CheckConstraint, Float, ForeignKey, ForeignKeyConstraint, Identity, String, Text, UniqueConstraint, Uuid,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAtMixin, TimestampMixin
 
@@ -37,6 +40,13 @@ class Message(CreatedAtMixin, Base):
     abstain_reason: Mapped[str | None] = mapped_column(String(50))              # None = trả lời bình thường
     grounding_verdict: Mapped[str | None] = mapped_column(String(20))           # None = grounding check tắt
 
+    # Giai đoạn 1: đánh giá Đúng / Sai (chỉ đọc; ghi qua chat_repository.upsert_feedback)
+    feedback: Mapped["MessageFeedback | None"] = relationship(viewonly=True, uselist=False, lazy="selectin")
+
+    @property
+    def rating(self) -> str | None:
+        return self.feedback.rating if self.feedback else None
+
 
 class RetrievalLog(CreatedAtMixin, Base):
     __tablename__ = "retrieval_logs"
@@ -68,3 +78,25 @@ class RetrievalLog(CreatedAtMixin, Base):
     message_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("messages.id", ondelete="SET NULL"), index=True
     )
+
+
+# Giai đoạn 1 (migration 0010): người đọc đánh giá câu trả lời Đúng / Sai.
+# Mỗi câu trả lời giữ 1 đánh giá (bấm lại thì ghi đè) -> bảng không phình ra vì bấm nhiều lần.
+FEEDBACK_RATINGS = ("up", "down")
+# Lý do khi chọn "Sai": để lọc ra câu nào cần sửa dataset / prompt / ngưỡng
+FEEDBACK_REASONS = ("wrong_source", "should_answer", "wrong_answer", "other")
+
+
+class MessageFeedback(TimestampMixin, Base):
+    __tablename__ = "message_feedback"
+    __table_args__ = (
+        CheckConstraint("rating IN ('up', 'down')", name="ck_message_feedback_rating"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    message_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), unique=True)
+    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    rating: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str | None] = mapped_column(String(30))
+    comment: Mapped[str | None] = mapped_column(Text)

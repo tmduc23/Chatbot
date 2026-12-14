@@ -1,7 +1,8 @@
 "use client";
 
 // Trang tài liệu: đăng nhập (hoặc dán Admin API key) -> tạo application, upload/xoá tài liệu, xem các phiên chat.
-// Bộ còn trống (vd. vừa tự đăng ký): hiện bước "đặt tên + tải file đầu tiên". Tên đổi được bất cứ lúc nào.
+// Bộ còn trống (vd. vừa tự đăng ký): hiện bước "đặt tên + tải file đầu tiên". Đặt tên không bắt buộc:
+// lưu riêng (Enter / "Lưu tên") hoặc cùng lúc tải file. Bỏ qua thì tiêu đề nhắc "Chưa đặt tên" cho tới khi đặt.
 // Phase 12b: backend kiểm quyền theo application (editor / superadmin / X-API-Key).
 // Thông tin đăng nhập chỉ nằm trong sessionStorage.
 
@@ -18,6 +19,7 @@ import { SessionList } from "@/components/SessionList";
 import { UploadBox } from "@/components/UploadBox";
 import { useI18n } from "@/components/I18nProvider";
 import { api, friendlyError } from "@/lib/api";
+import { defaultCollectionName, isUnnamed } from "@/lib/collection";
 import { credentialsStore, lastAppStore } from "@/lib/storage";
 import { isProcessing, uploadNotice } from "@/lib/upload";
 import type { Application, AuthOptions, Credentials, DocumentItem, SessionDetail, SessionSummary } from "@/lib/types";
@@ -134,6 +136,11 @@ export default function AdminPage() {
     }
   }
 
+  async function saveFirstName(e: React.FormEvent) {
+    e.preventDefault();
+    if (await rename(firstName)) setFirstName("");
+  }
+
   async function upload(file: File) {
     try {
       if (!credentials) return;
@@ -185,6 +192,7 @@ export default function AdminPage() {
 
   const app = applications.find((a) => a.id === appId);
   const firstUpload = Boolean(credentials && app && loadedFor === appId && documents.length === 0);
+  const unnamed = Boolean(app && isUnnamed(app.name, credentials));
   const quota = credentials && !isAdmin && appId && options?.auth_enabled ? (
     <p className="tabular text-xs text-muted">
       {t.quotaLine(documents.filter((d) => d.status !== "FAILED").length, options.max_documents, options.max_storage_mb)}
@@ -211,7 +219,8 @@ export default function AdminPage() {
             <div className="flex flex-wrap items-end gap-3">
               <div className="min-w-0 flex-1">
                 {app ? (
-                  <CollectionTitle key={app.id} name={app.name} canRename={Boolean(credentials)} onRename={rename} />
+                  <CollectionTitle key={app.id} name={app.name} canRename={Boolean(credentials)} onRename={rename}
+                    unnamed={unnamed && !firstUpload} />
                 ) : (
                   <h1 className="font-serif text-[2.25rem] font-semibold leading-tight text-ink">{t.documents}</h1>
                 )}
@@ -249,17 +258,27 @@ export default function AdminPage() {
                 <h2 className="font-serif text-xl font-semibold text-ink">{t.firstUploadTitle}</h2>
                 <p className="mt-1.5 max-w-[34rem] text-sm leading-relaxed text-muted">{t.firstUploadIntro}</p>
               </div>
-              <label className="flex max-w-md flex-col gap-1.5 text-sm font-medium text-ink">
-                {t.collectionNameLabel}
-                <input
-                  type="text"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  maxLength={200}
-                  placeholder={t.namePlaceholder}
-                  className="h-11 rounded-sm border border-line-strong bg-bg px-3 font-serif text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
-                />
-              </label>
+              <form onSubmit={(e) => void saveFirstName(e)} className="flex max-w-lg flex-col gap-1.5">
+                <label htmlFor="first-name" className="text-sm font-medium text-ink">{t.collectionNameLabel}</label>
+                <div className="flex gap-2">
+                  <input
+                    id="first-name"
+                    type="text"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    maxLength={200}
+                    placeholder={t.namePlaceholder}
+                    className="h-11 min-w-0 flex-1 rounded-sm border border-line-strong bg-bg px-3 font-serif text-base text-ink placeholder:text-muted focus:border-brand focus:outline-none"
+                  />
+                  <button type="submit" disabled={!firstName.trim() || firstName.trim() === app.name}
+                    className="h-11 shrink-0 rounded-sm border border-line-strong px-4 text-sm font-semibold text-ink hover:border-brand disabled:opacity-40">
+                    {t.saveName}
+                  </button>
+                </div>
+                {unnamed && credentials?.kind === "token" && (
+                  <p className="text-xs leading-relaxed text-muted">{t.nameLater(defaultCollectionName(credentials.email))}</p>
+                )}
+              </form>
               <div className="flex flex-col gap-2">
                 <UploadBox disabled={!appId || !credentials} onUpload={upload} />
                 {quota}

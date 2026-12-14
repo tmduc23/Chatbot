@@ -21,9 +21,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import select, func
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import ChatSession, Message, RetrievalLog
+from app.models import ChatSession, Message, MessageFeedback, RetrievalLog
 
 def create_session(db: Session, application_id: str, user_id: uuid.UUID | None = None) -> ChatSession:
     session = ChatSession(application_id=application_id, user_id = user_id)
@@ -125,3 +126,62 @@ def add_retrieval_log(
     db.flush()
     return log
 
+
+# ---- Đánh giá câu trả lời (giai đoạn 1, migration 0010) ----
+
+def get_message_with_session(db: Session, application_id: str,
+                             message_id: uuid.UUID) -> tuple[Message, ChatSession] | None:
+    """Tin nhắn + phiên chứa nó, CHỈ khi phiên thuộc đúng application (message_id từ client: không tin)."""
+    row = db.execute(
+        select(Message, ChatSession)
+        .join(ChatSession, ChatSession.id == Message.session_id)
+        .where(ChatSession.application_id == application_id, Message.id == message_id)
+    ).first()
+    return (row[0], row[1]) if row else None
+
+
+def upsert_feedback(db: Session, message: Message, application_id: str, user_id: uuid.UUID | None,
+                    rating: str, reason: str | None, comment: str | None) -> MessageFeedback:
+    """1 câu trả lời = 1 đánh giá: bấm lại thì GHI ĐÈ (INSERT ... ON CONFLICT DO UPDATE, nguyên tử)."""
+    values = {"rating": rating, "reason": reason, "comment": comment, "user_id": user_id, "updated_at": func.now()}
+    stmt = (
+        insert(MessageFeedback)
+        .values(id=uuid.uuid4(), message_id=message.id, application_id=application_id, **values)
+        .on_conflict_do_update(index_elements=[MessageFeedback.message_id], set_=values)
+        .returning(MessageFeedback)
+    )
+    return db.scalars(stmt, execution_options={"populate_existing": True}).one()
+
+
+@dataclass(frozen=True)
+class FeedbackRow:
+    """1 đánh giá kèm ngữ cảnh để xuất ra bộ đánh giá: câu hỏi của người dùng ngay trước câu trả lời."""
+    rating: str
+    reason: str | None
+    comment: str | None
+    question: str | None
+    answer: str
+    sources: list[dict]
+    abstained: bool
+    created_at: datetime
+
+
+def list_feedback(db: Session, application_id: str) -> list[FeedbackRow]:
+    rows = db.execute(
+        select(MessageFeedback, Message)
+        .join(Message, Message.id == MessageFeedback.message_id)
+        .where(MessageFeedback.application_id == application_id)
+        .order_by(MessageFeedback.created_at)
+    ).all()
+    out: list[FeedbackRow] = []
+    for fb, msg in rows:
+        # câu hỏi = tin nhắn "user" gần nhất TRƯỚC câu trả lời trong cùng phiên (seq do Postgres tự tăng)
+        question = db.scalars(
+            select(Message.content)
+            .where(Message.session_id == msg.session_id, Message.role == "user", Message.seq < msg.seq)
+            .order_by(Message.seq.desc()).limit(1)
+        ).first()
+        out.append(FeedbackRow(rating=fb.rating, reason=fb.reason, comment=fb.comment, question=question,
+                               answer=msg.content, sources=list(msg.sources or []),
+                               abstained=msg.abstain_reason is not None, created_at=fb.created_at))
+    return out

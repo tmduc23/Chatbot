@@ -1,0 +1,50 @@
+# Hằng đêm (và bấm tay): đo Recall@5, MRR@10, nDCG@5 trên 70 câu SQuAD 2.0 bằng embedding giả (không cần API key).
+# Tụt quá 2 điểm phần trăm so với mốc eval/baselines/retrieval_squad_fake.json -> job đỏ, GitHub gửi email báo lỗi
+# cho người bật workflow. Kết quả đầy đủ (.json, .xlsx) được giữ 30 ngày ở mục Artifacts của lần chạy.
+# Cố ý thay đổi retrieval -> chạy "sh scripts/ci_eval.sh --write-baseline" (xem README) và commit mốc mới.
+name: Retrieval eval
+
+on:
+  schedule:
+    - cron: "30 19 * * *"     # 02:30 giờ Việt Nam
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "backend/app/rag/**"
+      - "backend/app/ingestion/**"
+      - "eval/dataset_squad.json"
+      - "eval/baselines/**"
+      - "scripts/ci_eval.sh"
+      - "scripts/check_regression.py"
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-env
+
+      - name: Ingest SQuAD docs, evaluate, compare with baseline
+        working-directory: backend
+        run: sh scripts/ci_eval.sh | tee "$RUNNER_TEMP/eval.log"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '### Retrieval eval (SQuAD 2.0, fake embeddings)'
+            echo '```'
+            sed -n '/^Ngưỡng/,$p' "$RUNNER_TEMP/eval.log" 2>/dev/null || echo "No comparison (an earlier step failed)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-eval
+          path: eval/results/ci/
+          retention-days: 30

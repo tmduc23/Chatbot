@@ -66,6 +66,7 @@ export type MessageOut = {
     sources: Source[];
     abstain_reason: string | null;
     created_at: string;
+    rating?: FeedbackRating | null; // giai đoạn 1: đánh giá đã lưu (backend cũ không có)
 };
 
 
@@ -87,7 +88,19 @@ export type ChatMessage = {
     standaloneQuestion?: string | null;
     cached?: boolean;               // Phase 12c
     metadata?: ChatMetadata;        // chỉ có với câu trả lời vừa nhận (lịch sử từ DB không có)
+    rating?: FeedbackRating | null; // giai đoạn 1: Đúng / Sai người đọc đã chấm
 };
+
+// ---- Giai đoạn 1: chọn file để hỏi + đánh giá Đúng / Sai ----
+
+// GET /applications/{id}/documents: file đã xử lý xong, ai chat được thì xem được
+export type DocumentChoice = { id: string; filename: string };
+
+export const MAX_PICKED_FILES = 10;   // = max_length của document_ids ở backend (schemas/chat.py)
+
+export type FeedbackRating = "up" | "down";
+export type FeedbackReason = "wrong_source" | "should_answer" | "wrong_answer" | "other";
+export type FeedbackBody = { rating: FeedbackRating; reason?: FeedbackReason | null; comment?: string | null };
 
 // ---- Đăng nhập (Phase 12b) ----
 

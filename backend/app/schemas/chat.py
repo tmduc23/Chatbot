@@ -12,6 +12,8 @@ Schema = "hợp đồng" giữa backend và frontend:
 import uuid
 from datetime import datetime
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.services.rag_service import MAX_QUESTION_CHARS
@@ -92,6 +94,7 @@ class MessageOut(BaseModel):
     sources: list[SourceOut]    # đọc từ cột JSONB messages.sources -> mởi lại phiên vẫn thấy đúng trích dẫn
     abstain_reason: str | None
     created_at: datetime
+    rating: str | None = None   # giai đoạn 1: "up" | "down" | None (chưa đánh giá)
 
 
 class SessionDetailOut(BaseModel):
@@ -106,3 +109,22 @@ class SessionDetailOut(BaseModel):
     application_id: str
     created_at: datetime
     messages: list[MessageOut]
+
+
+# Giai đoạn 1: đánh giá câu trả lời
+
+class FeedbackRequest(BaseModel):
+    """Body của PUT /api/v1/chat/messages/{message_id}/feedback"""
+    rating: Literal["up", "down"]
+    # chỉ dùng khi rating = "down": trích sai nguồn | lẽ ra phải trả lời | trả lời sai | khác
+    reason: Literal["wrong_source", "should_answer", "wrong_answer", "other"] | None = None
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class FeedbackOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    message_id: uuid.UUID
+    rating: str
+    reason: str | None
+    comment: str | None

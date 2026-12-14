@@ -1,0 +1,25 @@
+{
+  "dataset": {
+    "path": "eval/dataset_squad.json",
+    "sha256_12": "5b4b17fd854a"
+  },
+  "embedding": "fake/gemini-embedding-001",
+  "created_at": "2026-12-12T04:09:17",
+  "modes": {
+    "vector": {
+      "recall@5": 0.6,
+      "mrr@10": 0.4713,
+      "ndcg@5": 0.4888
+    },
+    "keyword": {
+      "recall@5": 0.7857,
+      "mrr@10": 0.6761,
+      "ndcg@5": 0.687
+    },
+    "hybrid": {
+      "recall@5": 0.7571,
+      "mrr@10": 0.6438,
+      "ndcg@5": 0.6518
+    }
+  }
+}

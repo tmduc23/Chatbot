@@ -15,6 +15,8 @@ import Link from "next/link";
 import { AnswerText } from "@/components/AnswerText";
 import { ChatInput } from "@/components/ChatInput";
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { CollectionTitle } from "@/components/CollectionTitle";
+import { DocumentPicker } from "@/components/DocumentPicker";
 import { Icon } from "@/components/Icon";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { LoginBox } from "@/components/LoginBox";
@@ -23,10 +25,11 @@ import { ThemeMenu } from "@/components/ThemeMenu";
 import { useI18n } from "@/components/I18nProvider";
 import { ApiError, api, chatStream, friendlyError } from "@/lib/api";
 import { cleanDraft } from "@/lib/citations";
+import { isUnnamed } from "@/lib/collection";
 import { makeTitle, removeSession, upsertSession, type SavedSession } from "@/lib/history";
 import { suggestionsFor } from "@/lib/i18n";
 import { credentialsStore, historyStore, lastAppStore, sessionStore } from "@/lib/storage";
-import type { Application, ChatMessage, Credentials, MessageOut } from "@/lib/types";
+import type { Application, ChatMessage, Credentials, DocumentChoice, FeedbackBody, MessageOut } from "@/lib/types";
 
 const toChatMessage = (m: MessageOut): ChatMessage => ({
   id: m.id,
@@ -34,6 +37,7 @@ const toChatMessage = (m: MessageOut): ChatMessage => ({
   content: m.content,
   sources: m.sources,
   abstained: m.abstain_reason !== null,
+  rating: m.rating ?? null,
 });
 
 export default function ChatPage() {
@@ -53,6 +57,9 @@ export default function ChatPage() {
   const auth = credentials ?? undefined;
   // Bộ riêng tư mình quản lý mà chưa có file nào -> mời tải tài liệu lên thay vì gợi ý câu hỏi. null = không biết
   const [docCount, setDocCount] = useState<number | null>(null);
+  // Giai đoạn 1: file có thể chọn để hỏi, và các file đang chọn (rỗng = hỏi cả bộ)
+  const [choices, setChoices] = useState<DocumentChoice[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
   const scrollRef = useRef<HTMLElement>(null);
   const stickToBottom = useRef(true);   // người dùng cuộn lên đọc -> không kéo xuống khi chữ stream tới
   const loadToken = useRef(0);
@@ -138,6 +145,20 @@ export default function ChatPage() {
     };
   }, [credentials, appId, applications]);
 
+  // 2c. Danh sách file để chọn. Đổi bộ tài liệu -> bỏ lựa chọn cũ (id file của bộ khác)
+  useEffect(() => {
+    setChoices([]);
+    setPicked([]);
+    if (!appId || credentials === undefined) return;
+    let alive = true;
+    api.listDocumentChoices(appId, credentials ?? undefined)
+      .then((docs) => alive && setChoices(docs))
+      .catch(() => alive && setChoices([]));   // backend cũ chưa có API này: không hiện bộ chọn
+    return () => {
+      alive = false;
+    };
+  }, [credentials, appId]);
+
   // 3. Có tin mới / chữ mới -> cuộn xuống cuối (nếu người dùng đang ở cuối)
   useEffect(() => {
     const el = scrollRef.current;
@@ -155,7 +176,7 @@ export default function ChatPage() {
     setMessages((prev) => [...prev, userMessage]);
 
     try {
-      const res = await chatStream(appId, text, sessionId, auth, (delta) => setDraft((d) => (d ?? "") + delta));
+      const res = await chatStream(appId, text, sessionId, auth, (delta) => setDraft((d) => (d ?? "") + delta), picked);
       setSessionId(res.session_id);
       sessionStore.set(appId, res.session_id);
       saveHistory(upsertSession(history, {
@@ -182,6 +203,26 @@ export default function ChatPage() {
     } finally {
       setSending(false);
       setDraft(null);
+    }
+  }
+
+  // Giai đoạn 1: lưu Đúng / Sai. Lỗi -> ném tiếp để nút hiện "chưa lưu được"
+  async function rate(messageId: string, body: FeedbackBody) {
+    await api.setFeedback(appId, messageId, body, auth);
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, rating: body.rating } : m)));
+  }
+
+  // Chủ bộ riêng tư (docCount !== null = xem được danh sách file) đặt / đổi tên ngay trên trang chat
+  async function rename(name: string): Promise<boolean> {
+    const clean = name.trim();
+    if (!credentials || !clean) return false;
+    try {
+      const updated = await api.updateApplication(credentials, appId, { name: clean });
+      setApplications((list) => list.map((a) => (a.id === updated.id ? updated : a)));
+      return true;
+    } catch (err) {
+      setError(err);
+      return false;
     }
   }
 
@@ -259,9 +300,9 @@ export default function ChatPage() {
 
             {app && messages.length === 0 && !loadingHistory && (
               <section className="max-w-[42.5rem] pt-4 sm:pt-12">
-                <h1 className="font-serif text-[2.25rem] font-semibold leading-[1.1] tracking-[-0.015em] text-ink text-balance sm:text-[3rem]">
-                  {app.name}
-                </h1>
+                <CollectionTitle key={app.id} name={app.name} size="hero"
+                  canRename={Boolean(credentials) && docCount !== null} onRename={rename}
+                  unnamed={isUnnamed(app.name, credentials)} />
                 {app.description && <p className="mt-4 max-w-[36rem] text-base leading-relaxed text-muted">{app.description}</p>}
 
                 {docCount === 0 ? (
@@ -308,7 +349,7 @@ export default function ChatPage() {
             )}
             {loadingHistory && <p className="text-muted">{t.reopening}</p>}
 
-            {shownMessages.map((m) => <MessageBubble key={m.id} message={m} />)}
+            {shownMessages.map((m) => <MessageBubble key={m.id} message={m} onRate={rate} />)}
 
             {pendingQuestion && (
               <>
@@ -340,6 +381,7 @@ export default function ChatPage() {
         <div className="bg-bg">
           <div className="mx-auto w-full max-w-[62.5rem] px-4 pb-3 pt-3 sm:px-8 sm:pb-4">
             <div className="max-w-[42.5rem] xl:max-w-none">
+              <DocumentPicker choices={choices} picked={picked} onChange={setPicked} disabled={sending} />
               <ChatInput
                 disabled={!appId || sending || docCount === 0}
                 placeholder={app ? t.askAbout(app.name) : t.askPlaceholder}

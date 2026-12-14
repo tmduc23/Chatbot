@@ -27,7 +27,7 @@
 // =====================================================================
 
 import type {
-  Application, AuthOptions, ChatResponse, Credentials, DocumentItem, Me, RegisterResponse, SessionDetail,
+  Application, AuthOptions, ChatResponse, Credentials, DocumentChoice, DocumentItem, FeedbackBody, Me, RegisterResponse, SessionDetail,
   SessionSummary, TokenResponse,
 } from "./types.ts";
 import type { Lang } from "./i18n.ts";
@@ -201,6 +201,16 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
 const q = encodeURIComponent;         // gán hàm vào biến
 
+// Thân request của /chat và /chat/stream. Không chọn file -> không gửi document_ids (backend: min 1 phần tử)
+export function chatBody(applicationId: string, query: string, sessionId: string | null, documentIds?: string[] | null) {
+  return {
+    application_id: applicationId,
+    query,
+    session_id: sessionId,
+    ...(documentIds && documentIds.length > 0 ? { document_ids: documentIds } : {}),
+  };
+}
+
 export const api = {
   // ---- đăng nhập (Phase 12b) ----
   login: (email: string, password: string) =>
@@ -215,12 +225,24 @@ export const api = {
   listApplications: (auth?: Credentials) => request<Application[]>("/applications", { auth }),  // lấy danh sách application
 
   // Gửi câu hỏi, kết quả là ChatResponse
-  chat: (applicationId: string, query: string, sessionId: string | null, auth?: Credentials) =>
+  // documentIds: null/[] = hỏi cả bộ; [id...] = chỉ tìm trong các file này (tối đa 10)
+  chat: (applicationId: string, query: string, sessionId: string | null, auth?: Credentials, documentIds?: string[] | null) =>
     request<ChatResponse>("/chat", {
       method: "POST",
-      body: { application_id: applicationId, query, session_id: sessionId },      // object cần gửi
+      body: chatBody(applicationId, query, sessionId, documentIds),
       auth,
     }),
+
+  // Giai đoạn 1: danh sách file để chọn khi hỏi (ai chat được bộ này thì xem được)
+  listDocumentChoices: (applicationId: string, auth?: Credentials) =>
+    request<DocumentChoice[]>(`/applications/${q(applicationId)}/documents`, { auth }),
+
+  // Giai đoạn 1: chấm Đúng / Sai cho 1 câu trả lời; chấm lại = ghi đè
+  setFeedback: (applicationId: string, messageId: string, body: FeedbackBody, auth?: Credentials) =>
+    request<FeedbackBody & { message_id: string }>(
+      `/chat/messages/${q(messageId)}/feedback?application_id=${q(applicationId)}`,
+      { method: "PUT", body, auth },
+    ),
 
   // mở lại phiên chat
   getSession: (applicationId: string, sessionId: string, auth?: Credentials) =>
@@ -256,18 +278,19 @@ export const api = {
 export async function chatStream(
   applicationId: string, query: string, sessionId: string | null, auth: Credentials | undefined,
   onDelta: (text: string) => void,
+  documentIds?: string[] | null,
 ): Promise<ChatResponse> {
   let response: Response;
   try {
     response = await fetch(`${API_URL}/api/v1/chat/stream`, {
       method: "POST",
       headers: { ...authHeaders(auth), "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ application_id: applicationId, query, session_id: sessionId }),
+      body: JSON.stringify(chatBody(applicationId, query, sessionId, documentIds)),
     });
   } catch {
     throw new ApiError(0, "Network error");
   }
-  if (response.status === 404 || response.status === 405) return api.chat(applicationId, query, sessionId, auth);
+  if (response.status === 404 || response.status === 405) return api.chat(applicationId, query, sessionId, auth, documentIds);
   if (!response.ok || !response.body) {
     const data: unknown = await response.json().catch(() => null);
     throw new ApiError(response.status, parseDetail(data, response.statusText), response.headers.get("X-Request-ID"));

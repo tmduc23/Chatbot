@@ -26,4 +26,11 @@ class DocumentOut(BaseModel):
 
 class DocumentDetail(DocumentOut):
     chunk_count: int
-    
+
+
+class DocumentChoiceOut(BaseModel):
+    """1 tài liệu trong bộ lọc "Chỉ hỏi trong các file này" ở trang chat: chỉ id + tên, không lộ gì thêm."""
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    filename: str

@@ -52,6 +52,23 @@ test("chat gửi đúng URL, method và JSON body", async () => {
   });
 });
 
+test("chọn file: gửi document_ids; không chọn file nào thì không gửi khoá này", async () => {
+  mockFetch(200, { session_id: "s1", answer: "ok" });
+  await api.chat("cv", "q", "s0", undefined, ["d1", "d2"]);
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)).document_ids, ["d1", "d2"]);
+  mockFetch(200, { session_id: "s1", answer: "ok" });
+  await api.chat("cv", "q", null, undefined, []);
+  assert.equal("document_ids" in JSON.parse(String(calls[0].init.body)), false);
+});
+
+test("đánh giá Đúng / Sai: PUT kèm application_id trên URL", async () => {
+  mockFetch(200, { message_id: "m 1", rating: "down", reason: "wrong_source", comment: null });
+  await api.setFeedback("cv", "m 1", { rating: "down", reason: "wrong_source" });
+  assert.equal(calls[0].url, `${API_URL}/api/v1/chat/messages/m%201/feedback?application_id=cv`);
+  assert.equal(calls[0].init.method, "PUT");
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), { rating: "down", reason: "wrong_source" });
+});
+
 test("API quản trị gửi header X-API-Key; API công khai thì không", async () => {
   mockFetch(200, []);
   await api.listDocuments({ kind: "key", key: "s3cret" }, "cv");

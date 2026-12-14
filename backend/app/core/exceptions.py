@@ -46,6 +46,10 @@ class DocumentNotFoundError(AppError):
 class ChatSessionNotFoundError(AppError):
     """session_id không tồn tại TRONG application này.   -> HTTP 404"""
 
+
+class MessageNotFoundError(AppError):
+    """Tin nhắn không tồn tại, không phải câu trả lời, hoặc người hỏi không được đọc phiên chứa nó."""
+
 class InvalidQuestionError(AppError, ValueError):
     """Câu hỏi rỗng hoặc quá dài.                         -> HTTP 422
     Kế thừa thêm ValueError để code/test cũ (pytest.raises(ValueError)) vẫn đúng."""

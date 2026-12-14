@@ -23,7 +23,9 @@ from app.db.session import SessionLocal
 from app.rag.embeddings import EmbeddingProvider
 from app.rag.llm import LLMProvider
 from app.rag.reranking import Reranker
-from app.schemas.chat import ChatMetadata, ChatRequest, ChatResponse, SessionDetailOut, SessionSummaryOut
+from app.schemas.chat import (
+    ChatMetadata, ChatRequest, ChatResponse, FeedbackOut, FeedbackRequest, SessionDetailOut, SessionSummaryOut,
+)
 from app.services.access import AccessControl
 from app.services.chat_service import ChatService, ChatTurn
 
@@ -142,3 +144,18 @@ def get_session(
     session, messages = service.get_session(application_id, session_id, can_read=access.can_read_session)
     return SessionDetailOut(id=session.id, application_id=session.application_id,
                             created_at=session.created_at, messages=messages)
+
+
+# Giai đoạn 1: đánh giá Đúng / Sai cho 1 câu trả lời. Ai đọc được phiên chat thì đánh giá được
+# (khách: phiên khách; user: phiên của mình; editor: mọi phiên). Bấm lại = ghi đè, nên không cần rate limit riêng.
+@router.put("/messages/{message_id}/feedback", response_model=FeedbackOut)
+def set_feedback(
+    message_id: uuid.UUID,
+    body: FeedbackRequest,
+    application_id: str = Query(...),
+    service: ChatService = Depends(get_chat_service),
+    access: AccessControl = Depends(get_access),
+):
+    access.require_chat(application_id)
+    return service.set_feedback(application_id, message_id, body.rating, body.reason, body.comment,
+                                user_id=access.principal.user_id, can_read=access.can_read_session)

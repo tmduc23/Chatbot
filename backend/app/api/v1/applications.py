@@ -4,11 +4,14 @@ Route /api/v1/applications (Phase 9). Route MỎNG: nhậ request -> gọi servi
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import get_access, get_application_service
+from app.api.deps import get_access, get_application_service, get_document_service
+from app.models import DocumentStatus
 from app.schemas.application import ApplicationCreate, ApplicationOut, ApplicationUpdate
+from app.schemas.document import DocumentChoiceOut
 from app.services.access import AccessControl
 
 from app.services.application_service import ApplicationService
+from app.services.document_service import DocumentService
 
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -53,3 +56,17 @@ def update_application(
     # editor của bộ này (vd. người tự đăng ký với bộ riêng của mình) hoặc admin
     access.require_editor(application_id)
     return service.update(application_id, body.name, body.description)
+
+
+# Giai đoạn 1: danh sách file để chọn "chỉ hỏi trong các file này" ở trang chat.
+# Ai chat được với bộ này thì xem được tên file (khác GET /documents: cần editor, trả cả trạng thái, lỗi...).
+# Chỉ file READY: file đang xử lý / lỗi chưa có chunk nên chọn vào cũng không tìm được gì.
+@router.get("/{application_id}/documents", response_model=list[DocumentChoiceOut])
+def list_application_documents(
+    application_id: str,
+    documents: DocumentService = Depends(get_document_service),
+    access: AccessControl = Depends(get_access),
+):
+    access.require_chat(application_id)
+    ready = [d for d in documents.list_documents(application_id) if d.status == DocumentStatus.READY]
+    return sorted(ready, key=lambda d: d.filename.lower())

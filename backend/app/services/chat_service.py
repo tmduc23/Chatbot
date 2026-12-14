@@ -27,9 +27,9 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ChatSessionNotFoundError, DocumentNotFoundError
+from app.core.exceptions import ChatSessionNotFoundError, DocumentNotFoundError, MessageNotFoundError
 from app.core.metrics import ANSWER_CACHE, CHAT_ANSWERS
-from app.models import ChatSession, Message
+from app.models import ChatSession, Message, MessageFeedback
 from app.rag.question_condenser import QuestionCondenser
 from app.repositories import application_repository as app_repo
 from app.repositories import chat_repository as chat_repo
@@ -165,3 +165,21 @@ class ChatService:
         if session is None or (can_read is not None and not can_read(session)):
             raise ChatSessionNotFoundError(f"Chat session {session_id} not found")
         return session, chat_repo.list_messages(self.db, application_id, session_id)
+
+    def set_feedback(
+        self, application_id: str, message_id: uuid.UUID, rating: str, reason: str | None = None,
+        comment: str | None = None, user_id: uuid.UUID | None = None,
+        can_read: Callable[[ChatSession], bool] | None = None,
+    ) -> MessageFeedback:
+        """Đánh giá 1 câu trả lời. Chỉ người ĐỌC ĐƯỢC phiên chat mới đánh giá được (cùng luật với get_session);
+        không được đọc / không phải câu trả lời -> MessageNotFoundError (404, không lộ là tin nhắn có tồn tại)."""
+        app_repo.require(self.db, application_id)
+        found = chat_repo.get_message_with_session(self.db, application_id, message_id)
+        if found is None or found[0].role != "assistant" or (can_read is not None and not can_read(found[1])):
+            raise MessageNotFoundError(f"Message {message_id} not found")
+        if rating == "up":
+            reason = None   # lý do chỉ có nghĩa khi chọn "Sai"
+        feedback = chat_repo.upsert_feedback(self.db, found[0], application_id, user_id, rating, reason,
+                                             (comment or "").strip() or None)
+        self.db.commit()
+        return feedback

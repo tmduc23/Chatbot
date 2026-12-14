@@ -37,3 +37,6 @@ backups/
 eval/qasper/
 eval/results/
 backend/ready.txt
+
+# Giai đoạn 1: câu hỏi người dùng xuất từ đánh giá Đúng / Sai (có thể chứa dữ liệu cá nhân)
+eval/feedback_*.json

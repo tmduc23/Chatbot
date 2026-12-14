@@ -1,0 +1,53 @@
+# Mỗi lần push và mỗi PR: test backend (Postgres thật, provider giả, không cần API key) + typecheck và test frontend.
+# Muốn "PR đỏ thì không merge được": GitHub > Settings > Branches > thêm rule cho nhánh chính,
+# bật "Require status checks to pass" và chọn 2 check "backend" và "frontend".
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-env
+
+      - name: Migrate
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Pytest
+        working-directory: backend
+        run: python -m pytest -q -p no:cacheprovider
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build

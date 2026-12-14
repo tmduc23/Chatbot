@@ -3,7 +3,7 @@
 // Phase 12b: nút đăng nhập trên thanh tiêu đề (dùng chung cho trang Chat và Quản trị).
 //   - Đăng nhập bằng email + mật khẩu -> backend trả token -> lưu sessionStorage (credentialsStore).
 //   - Hoặc tự tạo tài khoản (khi backend bật REGISTRATION_ENABLED): có ngay 1 bộ tài liệu riêng tư.
-//     Không hỏi tên bộ lúc đăng ký: tạo xong chuyển sang trang Tài liệu, đặt tên khi tải file đầu tiên.
+//     Không hỏi tên bộ lúc đăng ký: tạo xong chuyển sang trang Tài liệu; đặt tên ở đó hoặc để sau (trang Chat cũng đổi được).
 //   - Hoặc dán Admin API key (X-API-Key).
 // Mật khẩu chỉ nằm trong state lúc gõ, gửi đi 1 lần rồi xoá, KHÔNG bao giờ lưu lại.
 
